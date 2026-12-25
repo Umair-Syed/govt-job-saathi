@@ -139,6 +139,10 @@ function render(){
   $('status').textContent=showPersonal?
     rows.length+' of '+serverFeed.total+' listings · '+(f.studies.length||f.home||f.profileAge||f.focus?'Ranked by your preferences':'Across India')+' · Confirm eligibility with the recruiting body.':
     rows.length+' shown · '+unread+' unread · Edition '+display(edition.date)
+  if(serverFeed?.dodo&&serverFeed.paid){
+    const date=new Date(serverFeed.until*1000).toLocaleDateString('en-IN',{dateStyle:'medium',timeZone:'Asia/Kolkata'})
+    $('status').textContent+=' · Test pass active until '+date+' (IST)'
+  }
   const out=$('list')
   out.replaceChildren()
   const paywall=serverFeed?.locked>0&&(view==='job'||(view==='all'&&f.kinds.includes('job')))
@@ -150,12 +154,14 @@ function render(){
     const title=serverFeed.locked+' more roles across '+summary.notices+' notices'
     gate.append(tag('h3',window.saathiHindi?.ui(title)||title))
     gate.append(tag('p',[summary.possible?summary.possible+' possible profile matches':'',summary.soon?summary.soon+' closing in 7 days':'',summary.local?summary.local+' in your state':''].filter(Boolean).join(' · ')||'See the complete list and detailed job alerts.'))
-    if(serverFeed.checkout)gate.append(tag('p','One payment · 30 days on this device · No auto-renewal. Official applications remain separate.'))
+    if(serverFeed.dodo)gate.append(tag('p','One payment · 90 days in this browser · GST included · No auto-renewal. Official applications remain separate.'))
+    else if(serverFeed.checkout)gate.append(tag('p','One payment · 30 days on this device · No auto-renewal. Official applications remain separate.'))
     const policies=tag('div','','policy-links')
     for(const [label,path] of [['Terms','terms-and-conditions'],['Privacy','privacy-policy'],['Refunds','cancellation-refund-policy']])policies.append(link(label,path+'/'))
     gate.append(policies)
     if(serverFeed.test&&serverFeed.checkout)gate.append(tag('p','Test mode · No real charge. Use only test payment details.'))
-    if(serverFeed.checkout)gate.append(btn((serverFeed.test?'Test checkout':'Unlock all')+' · ₹29',()=>privateApp.buy(refresh,notice)))
+    if(serverFeed.dodo)gate.append(btn('Test checkout with Dodo · ₹99',()=>privateApp.buy(refresh,notice,true)))
+    else if(serverFeed.checkout)gate.append(btn((serverFeed.test?'Test checkout':'Unlock all')+' · ₹29',()=>privateApp.buy(refresh,notice)))
     else {
       gate.append(tag('p','Full access is coming soon. You can read application guides and track deadlines for free.'))
       gate.append(link('Explore free guides →','index.html#guides'))
@@ -172,6 +178,7 @@ function render(){
     }
   }
 }
+let expiryTimer
 async function refresh(){
   const seq=++request
   try{
@@ -186,6 +193,10 @@ async function refresh(){
       const feed=await privateApp.feed(f)
       if(seq!==request)return
       serverFeed=feed
+      clearTimeout(expiryTimer)
+      if(feed.paid){
+        expiryTimer=setTimeout(()=>{serverFeed=null;render();refresh()}, Math.min(2147483647,Math.max(1000,feed.until*1000-Date.now()+500)))
+      }
       if(feed.items.length&&['job','all'].includes(view))window.saathiCount?.('feed')
     }
     render()

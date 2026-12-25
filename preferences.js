@@ -65,6 +65,14 @@
  })
  if(!hi)return
  const labels={
+ 'Test checkout with Dodo · ₹99':'Dodo पर टेस्ट भुगतान · ₹99',
+ 'One payment · 90 days in this browser · GST included · No auto-renewal. Official applications remain separate.':'एक बार भुगतान · इस ब्राउज़र में 90 दिन · जीएसटी शामिल · अपने आप नवीनीकरण नहीं होगा। भर्ती के लिए अलग से आवेदन करें।',
+ 'Test mode · No real charge. Use only test payment details.':'टेस्ट मोड · असली पैसे नहीं कटेंगे। केवल टेस्ट भुगतान विवरण का उपयोग करें।',
+ 'Checking your test payment…':'टेस्ट भुगतान की जाँच हो रही है…',
+ 'Test payment verified. Your 90-day pass is active in this browser. No real charge.':'टेस्ट भुगतान की पुष्टि हो गई। इस ब्राउज़र में आपका 90 दिन का पास चालू है। असली पैसे नहीं कटे।',
+ 'Checkout cancelled.':'भुगतान रद्द कर दिया गया।',
+ 'Payment unconfirmed. If you completed checkout, refresh before trying again.':'भुगतान की पुष्टि नहीं हुई। अगर आपने भुगतान कर दिया है, तो दोबारा कोशिश करने से पहले पेज रीफ़्रेश करें।',
+ 'Checkout is unavailable. Please try again later.':'अभी भुगतान उपलब्ध नहीं है। कृपया बाद में कोशिश करें।',
  'My alerts':'मेरे अलर्ट','Job guides':'भर्ती की जानकारी','Deadlines':'अंतिम तारीखें','Deadlines →':'अंतिम तारीखें →',
  'Govt jobs':'सरकारी नौकरियाँ','for you.':'आपके लिए','Get 10 free listings ranked for you. No sign-up needed.':'अपनी पसंद के हिसाब से 10 भर्तियाँ मुफ़्त देखें। अकाउंट बनाने की ज़रूरत नहीं है।',
  'Featured notices':'प्रमुख भर्तियाँ','View saved jobs →':'सेव की हुई नौकरियाँ →','Skip for now':'अभी छोड़ें','Show my jobs':'मेरी नौकरियाँ दिखाएँ','Open my jobs':'मेरी नौकरियाँ देखें',
@@ -103,6 +111,7 @@
  const word=s=>Object.hasOwn(labels,s)?labels[s]:s
  const ui=s=>s.split(' · ').map(part=>part.split(' / ').map(word).join(' / ')).join(' · ')
    .replace(/roles & training options · ([\d,]+) notices/,'नौकरी और प्रशिक्षण के विकल्प · $1 सूचनाएँ')
+   .replace(/Test pass active until (.+?) \(IST\)/,'टेस्ट पास $1 (IST) तक चालू है')
    .replace('listings have a deadline. Check dates and eligibility in each notice.','विकल्पों की अंतिम तारीख उपलब्ध है। सूचना में तारीख और पात्रता जाँचें।')
    .replace(/\bvacanc(?:y|ies)\b/g,'पद').replace(/training slots?/g,'प्रशिक्षण स्थान')
    .replace(/^Age /,'उम्र ').replace(/^Up to age (\d+)/,'अधिकतम उम्र $1 वर्ष').replace('check relaxations','छूट जाँचें').replace('your level','आपकी योग्यता').replace('Pay scale','वेतनमान')
