@@ -82,7 +82,7 @@ function card(j){
   const src=[j.source,j.region,j.topic].filter(Boolean).join(' · ')
   const title=tag('h3',j.title)
   c.append(tag('div',[!seen.has(j.id)&&!j.old?'New to you':'',category[j.kind],src].filter(Boolean).join(' · '),'tag'),title)
-  if(n!==null)c.append(tag('p',(n<0?'Closed · ':n===0?'Closing today · ':n===1?'Closing tomorrow · ':j.source==='WB Health'?'Register by ':'Apply by ')+display(j.deadline)+(j.closes?' · '+j.closes.slice(11,16)+' IST':'')))
+  if(n!==null)c.append(tag('p',(n<0?'Closed · ':n===0?'Closing today · ':n===1?'Closing tomorrow · ':j.source==='WB Health'?'Register by ':j.source==='AIIMS Bilaspur'?'Report by ':j.source==='JIPMER'?'Pre-register by ':'Apply by ')+display(j.deadline)+(j.closes?' · '+j.closes.slice(11,16)+' IST':'')))
   if(j.issued)c.append(tag('p','Notice issued '+display(j.issued)))
   if(j.private&&!j.old){
     const badges=facts(j)
@@ -205,7 +205,7 @@ for(const b of views)b.onclick=()=>{
   history.replaceState(null,'','?view='+view);notice('');render()
   if(!serverFeed&&['job','all','saved'].includes(view))refresh()
 }
-const starter=$('quick')
+const starter=$('quick')||document.createElement('div')
 function choose(settings){
   f=settings
   resetForm()
