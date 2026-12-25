@@ -14,15 +14,23 @@
     else info.hidden=!info.hidden
   })
   const saved=()=>{try{return JSON.parse(localStorage.getItem('saathi.saved')||'{}')}catch{return {}}}
-  const save=document.querySelector('[data-save-guide]')
-  if(save){
+  const shortlist=document.getElementById('shortlist')
+  for(const save of document.querySelectorAll('[data-save-guide]')){
     const key=save.dataset.saveGuide
-    const render=()=>{save.textContent=saved()[key]?'✓ Saved · Remove':'Save for reminders';save.setAttribute('aria-pressed',!!saved()[key])}
+    const render=()=>{
+      const items=saved(),active=!!items[key]
+      if(save.dataset.title)save.setAttribute('aria-label',(active?'Remove from saved: ':'Save ')+save.dataset.title)
+      else save.textContent=active?'✓ Saved · Remove':'Save for reminders'
+      save.setAttribute('aria-pressed',active)
+      if(shortlist)shortlist.hidden=!Object.keys(items).length
+    }
+    addEventListener('pageshow',render)
+    addEventListener('saathi-saved',render)
     save.onclick=()=>{
       const items=saved()
       if(items[key])delete items[key]
-      else items[key]={title:document.querySelector('h1').textContent,deadline:save.dataset.date}
-      try{localStorage.setItem('saathi.saved',JSON.stringify(items));render()}catch{save.textContent='Enable browser storage to save'}
+      else items[key]={title:save.dataset.title||document.querySelector('h1').textContent,deadline:save.dataset.date}
+      try{localStorage.setItem('saathi.saved',JSON.stringify(items));dispatchEvent(new Event('saathi-saved'))}catch{save.textContent='Enable browser storage to save'}
     }
     render()
   }

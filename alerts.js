@@ -36,9 +36,14 @@ function save(j){
   if(saved[j.slug])delete saved[j.slug]
   else saved[j.slug]={title:j.title,deadline:j.deadline,url:j.url,private:j.private}
   put('saved',saved)
+  dispatchEvent(new Event('saathi-saved'))
   privateApp?.update(f,saved).catch(()=>notice('Saved here. Could not sync notifications.'))
   render()
 }
+addEventListener('saathi-saved',()=>{
+  saved=load('saved',saved)
+  render()
+})
 function reminders(j,url){
   const cal=calendar(j,url)
   if(!cal){notice('No future 9 am reminders remain. Check the official closing time now.');return}
@@ -48,22 +53,62 @@ function reminders(j,url){
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
   notice('Import the calendar file once. It contains upcoming 7, 3 and 1 day reminders at 9 am IST. Check your calendar’s notification settings. Re-import if dates change.')
 }
+function facts(j){
+  const box=tag('div','','evidence')
+  const badge=(label,style='')=>box.append(tag('span',label,style))
+  const rupees=n=>'₹'+Number(n).toLocaleString('en-IN')
+  if(f.home&&j.region===f.home)badge('Preferred state','match')
+  if(j.vacancies)badge(j.vacancies.toLocaleString('en-IN')+' '+(/apprentice/i.test(j.title)?(j.vacancies===1?'training slot':'training slots'):(j.vacancies===1?'vacancy':'vacancies')))
+  if(j.low)badge('Pay scale '+rupees(j.low)+(j.high?' – '+rupees(j.high):''))
+  else if(j.scale)badge(j.scale)
+  const levels=j.levels||(j.edu?[j.edu]:[])
+  const names={10:'10th',12:'12th',degree:'Graduate',postgrad:'PG'}
+  const overlap=levels.some(v=>f.studies.includes(v))
+  if(levels.length)badge(levels.map(v=>names[v]||v).join(' / ')+(overlap?' · your level':''),overlap?'match':f.studies.length?'check':'')
+  const max=j.maxAge||j.upperAge
+  if(max){
+    const outside=f.profileAge&&(f.profileAge>max||f.profileAge<(j.minAge||0))
+    badge((j.minAge?'Age '+j.minAge+'–':'Up to age ')+max+(outside?' · check relaxations':''),outside?'check':'')
+  }
+  if(j.restricted)badge('Special conditions','check')
+  if(j.checkExperience)badge('Check experience','check')
+  if(!j.deadline)badge('Deadline unconfirmed','check')
+  if(j.reference?.startsWith('LSB'))badge(j.reference)
+  return box
+}
 function card(j){
   const c=tag('article','','alertrow'),actions=tag('div','','actions')
   const n=j.deadline?days(j.deadline):null
   const src=[j.source,j.region,j.topic].filter(Boolean).join(' · ')
   const title=tag('h3',j.title)
   c.append(tag('div',[!seen.has(j.id)&&!j.old?'New to you':'',category[j.kind],src].filter(Boolean).join(' · '),'tag'),title)
-  if(n!==null)c.append(tag('p',(n<0?'Closed · ':n===0?'Closing today · ':n===1?'Closing tomorrow · ':'Apply by ')+display(j.deadline)))
+  if(n!==null)c.append(tag('p',(n<0?'Closed · ':n===0?'Closing today · ':n===1?'Closing tomorrow · ':j.source==='WB Health'?'Register by ':'Apply by ')+display(j.deadline)+(j.closes?' · '+j.closes.slice(11,16)+' IST':'')))
   if(j.issued)c.append(tag('p','Notice issued '+display(j.issued)))
-  if(j.private&&j.qual)c.append(tag('p',j.qual))
+  if(j.private&&!j.old){
+    const badges=facts(j)
+    if(badges.childElementCount)c.append(badges)
+    if(j.qual?.length>230){
+      const more=tag('details')
+      more.append(tag('summary','Qualification details'),tag('p',j.qual))
+      c.append(more)
+    }else if(j.qual)c.append(tag('p',j.qual))
+  }
   if(j.old)c.append(tag('p','No longer in this edition. Check the recruiting body for updates.'))
   const url=j.url||new URL('guides/'+j.slug+'/',root).href
   if(!j.old)actions.append(link(j.url?'Official source ↗':'Read guide →',url))
   if(j.slug){
     if(saved[j.slug]&&j.deadline!==saved[j.slug].deadline&&!j.old)c.append(tag('p','The closing date has changed. Check the new notice and replace old calendar reminders.'))
-    actions.append(btn(saved[j.slug]?'✓ Saved · Remove':'Save job',()=>save(j)))
+    const toggle=btn(saved[j.slug]?'✓ Saved · Remove':'Save job',()=>save(j))
+    toggle.setAttribute('aria-pressed',String(!!saved[j.slug]))
+    actions.append(toggle)
     if(!j.old&&n>0)actions.append(btn('Calendar reminders',()=>reminders(j,url)))
+    if(saved[j.slug]&&!$('delivery').hidden){
+      actions.append(btn('Alert settings',()=>{
+        $('delivery').open=true
+        $('delivery').scrollIntoView({block:'center'})
+        $('push').focus({preventScroll:true})
+      }))
+    }
   }
   c.append(actions)
   return c
@@ -87,7 +132,10 @@ function render(){
   }
   const unread=rows.filter(j=>!seen.has(j.id)&&!j.old).length
   $('seen').hidden=!unread
-  $('status').textContent=rows.length+' shown · '+unread+' unread · Edition '+display(edition.date)
+  const showPersonal=serverFeed&&view==='job'
+  $('status').textContent=showPersonal?
+    rows.length+' of '+serverFeed.total+' listings · '+(f.studies.length||f.home||f.profileAge||f.focus?'Ranked by your preferences':'Across India')+' · Confirm eligibility with the recruiting body.':
+    rows.length+' shown · '+unread+' unread · Edition '+display(edition.date)
   const out=$('list')
   out.replaceChildren()
   const paywall=serverFeed?.locked>0&&(view==='job'||(view==='all'&&f.kinds.includes('job')))
@@ -98,13 +146,16 @@ function render(){
     const summary=serverFeed.insights
     gate.append(tag('h3',serverFeed.locked+' more roles across '+summary.notices+' notices'))
     gate.append(tag('p',[summary.possible?summary.possible+' possible profile matches':'',summary.soon?summary.soon+' closing in 7 days':'',summary.local?summary.local+' in your state':''].filter(Boolean).join(' · ')||'See the complete list and detailed job alerts.'))
-    gate.append(tag('p','One payment · 30 days on this device · No auto-renewal. Official applications remain separate.'))
+    if(serverFeed.checkout)gate.append(tag('p','One payment · 30 days on this device · No auto-renewal. Official applications remain separate.'))
     const policies=tag('div','','policy-links')
     for(const [label,path] of [['Terms','terms-and-conditions'],['Privacy','privacy-policy'],['Refunds','cancellation-refund-policy']])policies.append(link(label,path+'/'))
     gate.append(policies)
     if(serverFeed.test&&serverFeed.checkout)gate.append(tag('p','Test mode · No real charge. Use only test payment details.'))
     if(serverFeed.checkout)gate.append(btn((serverFeed.test?'Test checkout':'Unlock all')+' · ₹29',()=>privateApp.buy(refresh,notice)))
-    else gate.append(tag('p','Checkout is not active yet.'))
+    else {
+      gate.append(tag('p','Full access is coming soon. You can read application guides and track deadlines for free.'))
+      gate.append(link('Explore free guides →','index.html#guides'))
+    }
     out.append(gate)
     for(let i=0;i<Math.min(5,serverFeed.locked);i++){
       const e=tag('div','','frost');e.setAttribute('aria-hidden','true');out.append(e)
@@ -120,21 +171,23 @@ async function refresh(){
     if(seq!==request)return
     edition=data
     saved=load('saved',{})
-    render()
-    if(privateApp){
+    if(privateApp&&!starter.needsChoice&&(['job','all'].includes(view)||view==='saved'&&Object.values(saved).some(j=>j.private))){
+      if(serverFeed)render()
       const feed=await privateApp.feed(f)
       if(seq!==request)return
-      serverFeed=feed;render()
+      serverFeed=feed
     }
+    render()
   }catch{
     if(!edition)$('status').textContent='Could not load the latest edition. Reconnect and refresh.'
     else {serverFeed=null;render();notice('Showing public notices only. Reconnect to refresh your personal feed.')}
   }
 }
 function apply(settings){
+  starter.needsChoice=false;starter.hidden=true
   f=settings;put('filter',f);resetForm();$('preferences').open=false
   privateApp?.update(f,saved).catch(()=>notice('Could not sync notification settings.'))
-  view='all';serverFeed=null;render();refresh()
+  view=view==='job'?'job':'all';history.replaceState(null,'','?view='+view);serverFeed=null;render();refresh()
 }
 $('profile').onsubmit=e=>{
   e.preventDefault()
@@ -147,7 +200,21 @@ $('seen').onclick=()=>{
   put('seen',[...seen].slice(-2000));render()
 }
 for(const b of views)b.onclick=()=>{
-  view=b.dataset.view;history.replaceState(null,'','?view='+view);notice('');render()
+  view=b.dataset.view
+  if(starter.needsChoice)starter.hidden=!['job','all'].includes(view)
+  history.replaceState(null,'','?view='+view);notice('');render()
+  if(!serverFeed&&['job','all','saved'].includes(view))refresh()
+}
+const starter=$('quick')
+function choose(settings){
+  f=settings
+  resetForm()
+  view='job'
+  history.replaceState(null,'','?view=job')
+  $('status').textContent='Finding your jobs…'
+  $('list').replaceChildren()
+  $('heading').textContent='Your jobs'
+  window.scrollTo(0,0)
 }
 resetForm()
 if(!location.hostname.endsWith('.github.io')&&location.protocol!=='file:'){
@@ -156,9 +223,16 @@ if(!location.hostname.endsWith('.github.io')&&location.protocol!=='file:'){
     if(config.saathi===1){
       privateApp=await import(new URL('api/client.js',root))
       await privateApp.start(config,()=>[f,saved],notice)
+      if(!starter.needsChoice)privateApp.update(f,saved).catch(()=>notice('Could not sync notification settings.'))
     }
   }catch{notice('Personal feed unavailable. Public guides are still available.')}
 }
+if(starter.selection)choose(starter.selection)
+starter.addEventListener('selected',event=>{
+  choose(event.detail)
+  privateApp?.update(f,saved).catch(()=>notice('Could not sync notification settings.'))
+  refresh()
+})
 refresh()
 addEventListener('pageshow',e=>{if(e.persisted)refresh()})
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
