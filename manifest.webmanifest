@@ -1,0 +1,18 @@
+{
+  "name":"Govt Job Saathi · Jobs and exam alerts",
+  "short_name":"Job Saathi",
+  "description":"Follow Indian recruitment notices, deadlines and exam updates.",
+  "start_url":"./alerts/",
+  "scope":"./",
+  "id":"./",
+  "display":"standalone",
+  "lang":"en-IN",
+  "background_color":"#f7f8f3",
+  "theme_color":"#113f35",
+  "icons":[
+    {"src":"icon-192.png","type":"image/png","sizes":"192x192"},
+    {"src":"icon-512.png","type":"image/png","sizes":"512x512"},
+    {"src":"maskable-512.png","type":"image/png","sizes":"512x512","purpose":"maskable"}
+  ],
+  "shortcuts":[{"name":"Saved jobs","url":"./alerts/?view=saved"},{"name":"Upcoming deadlines","url":"./deadlines/"}]
+}

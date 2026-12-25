@@ -1,0 +1,31 @@
+(()=>{
+  const root=new URL('.',document.currentScript.src)
+  if('serviceWorker' in navigator && window.isSecureContext)
+    navigator.serviceWorker.register(new URL('sw.js',root),{scope:root.pathname}).catch(()=>{})
+  const install=document.querySelector('#install')
+  const info=document.querySelector('#install-help')
+  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone
+  if(standalone&&install)install.hidden=true
+  let prompt
+  window.addEventListener('beforeinstallprompt',e=>{if(install){e.preventDefault();prompt=e}})
+  window.addEventListener('appinstalled',()=>{if(install)install.hidden=true;if(info)info.hidden=true})
+  install?.addEventListener('click',async()=>{
+    if(prompt){await prompt.prompt();prompt=null}
+    else info.hidden=!info.hidden
+  })
+  const saved=()=>{try{return JSON.parse(localStorage.getItem('saathi.saved')||'{}')}catch{return {}}}
+  const save=document.querySelector('[data-save-guide]')
+  if(save){
+    const key=save.dataset.saveGuide
+    const render=()=>{save.textContent=saved()[key]?'✓ Saved · Remove':'Save for reminders';save.setAttribute('aria-pressed',!!saved()[key])}
+    save.onclick=()=>{
+      const items=saved()
+      if(items[key])delete items[key]
+      else items[key]={title:document.querySelector('h1').textContent,deadline:save.dataset.date}
+      try{localStorage.setItem('saathi.saved',JSON.stringify(items));render()}catch{save.textContent='Enable browser storage to save'}
+    }
+    render()
+  }
+  if(!navigator.onLine)document.getElementById('offline-note').hidden=false
+  for(const event of ['online','offline'])window.addEventListener(event,()=>document.getElementById('offline-note').hidden=navigator.onLine)
+})()
