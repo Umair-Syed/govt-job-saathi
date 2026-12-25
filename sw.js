@@ -1,8 +1,8 @@
 const root=self.registration.scope
 const asset=p=>new URL(p,root).href
-const version='saathi-'+root+'-v2'
+const version='saathi-'+root+'-v3'
 const home=asset('alerts/')
-const assets=['','alerts/','deadlines/','updates/','support/','alerts.json','alerts.js','reminders.js','saathi.js','manifest.webmanifest','icon-192.png','icon-512.png']
+const assets=['','alerts/','deadlines/','updates/','support/','about/','pricing/','privacy-policy/','terms-and-conditions/','cancellation-refund-policy/','shipping-delivery/','contact/','alerts.json','alerts.js','reminders.js','saathi.js','manifest.webmanifest','icon-192.png','icon-512.png']
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(version)
   await cache.addAll(assets.map(p=>new Request(asset(p),{cache:'reload'})))
