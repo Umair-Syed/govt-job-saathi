@@ -1,7 +1,7 @@
 import {today,days,display,calendar,matches} from './reminders.js'
 const root=new URL('.',import.meta.url), $=id=>document.getElementById(id)
 const load=(k,v)=>{try{return JSON.parse(localStorage.getItem('saathi.'+k))??v}catch{return v}}
-const put=(k,v)=>{try{localStorage.setItem('saathi.'+k,JSON.stringify(v))}catch{$('action').textContent='Enable storage to remember your settings.'}}
+const put=(k,v)=>{try{localStorage.setItem('saathi.'+k,JSON.stringify(v));return true}catch{$('action').textContent='Enable storage to remember your settings.'}}
 function tag(type,text,cls){
   const e=document.createElement(type)
   if(text)e.textContent=text
@@ -35,7 +35,7 @@ function notice(message){$('action').textContent=message}
 function save(j){
   if(saved[j.slug])delete saved[j.slug]
   else saved[j.slug]={title:j.title,deadline:j.deadline,url:j.url,private:j.private}
-  put('saved',saved)
+  if(put('saved',saved)&&saved[j.slug])window.saathiCount?.('save')
   dispatchEvent(new Event('saathi-saved'))
   privateApp?.update(f,saved).catch(()=>notice('Saved here. Could not sync notifications.'))
   render()
@@ -82,7 +82,8 @@ function card(j){
   const src=[j.source,j.region,j.topic].filter(Boolean).join(' · ')
   const title=tag('h3',j.title)
   c.append(tag('div',[!seen.has(j.id)&&!j.old?'New to you':'',category[j.kind],src].filter(Boolean).join(' · '),'tag'),title)
-  if(n!==null)c.append(tag('p',(n<0?'Closed · ':n===0?'Closing today · ':n===1?'Closing tomorrow · ':j.source==='WB Health'?'Register by ':j.source==='AIIMS Bilaspur'?'Report by ':j.source==='JIPMER'?'Pre-register by ':'Apply by ')+display(j.deadline)+(j.closes?' · '+j.closes.slice(11,16)+' IST':'')))
+  if(n!==null)c.append(tag('p',(n<0?'Closed · ':n===0?'Closing today · ':n===1?'Closing tomorrow · ':['WB Health','Odisha SSC'].includes(j.source)?'Register by ':j.source==='AIIMS Bilaspur'?'Report by ':j.source==='JIPMER'?'Pre-register by ':'Apply by ')+display(j.deadline)+(j.closes?' · '+j.closes.slice(11,16)+' IST':''),'date'))
+  if(j.opens&&j.opens>today())c.append(tag('p',(window.saathiHindi?'पंजीकरण शुरू ':'Registration opens ')+display(j.opens)))
   if(j.issued)c.append(tag('p','Notice issued '+display(j.issued)))
   if(j.private&&!j.old){
     const badges=facts(j)
@@ -113,7 +114,9 @@ function card(j){
   c.append(actions)
   return c
 }
+let gateObserver
 function render(){
+  gateObserver?.disconnect()
   if(!edition)return
   const jobs=edition.guides.map(j=>({...j,kind:'job',id:j.slug+'-'+j.deadline})).filter(j=>days(j.deadline)>=0)
   const personal=(serverFeed?.items||[]).map(j=>({...j,slug:'job-'+j.id,kind:'job',private:true}))
@@ -144,7 +147,8 @@ function render(){
   if(paywall){
     const gate=tag('section','','alertrow pass')
     const summary=serverFeed.insights
-    gate.append(tag('h3',serverFeed.locked+' more roles across '+summary.notices+' notices'))
+    const title=serverFeed.locked+' more roles across '+summary.notices+' notices'
+    gate.append(tag('h3',window.saathiHindi?.ui(title)||title))
     gate.append(tag('p',[summary.possible?summary.possible+' possible profile matches':'',summary.soon?summary.soon+' closing in 7 days':'',summary.local?summary.local+' in your state':''].filter(Boolean).join(' · ')||'See the complete list and detailed job alerts.'))
     if(serverFeed.checkout)gate.append(tag('p','One payment · 30 days on this device · No auto-renewal. Official applications remain separate.'))
     const policies=tag('div','','policy-links')
@@ -157,6 +161,12 @@ function render(){
       gate.append(link('Explore free guides →','index.html#guides'))
     }
     out.append(gate)
+    if('IntersectionObserver' in window){
+      gateObserver??=new IntersectionObserver(entries=>{
+        if(entries.some(entry=>entry.isIntersecting))window.saathiCount?.('gate')
+      })
+      gateObserver.observe(gate)
+    }
     for(let i=0;i<Math.min(5,serverFeed.locked);i++){
       const e=tag('div','','frost');e.setAttribute('aria-hidden','true');out.append(e)
     }
@@ -176,6 +186,7 @@ async function refresh(){
       const feed=await privateApp.feed(f)
       if(seq!==request)return
       serverFeed=feed
+      if(feed.items.length&&['job','all'].includes(view))window.saathiCount?.('feed')
     }
     render()
   }catch{
@@ -185,6 +196,7 @@ async function refresh(){
 }
 function apply(settings){
   starter.needsChoice=false;starter.hidden=true
+  if(settings.home||settings.focus||settings.profileAge||settings.studies.length)window.saathiCount?.('personalise')
   f=settings;put('filter',f);resetForm();$('preferences').open=false
   privateApp?.update(f,saved).catch(()=>notice('Could not sync notification settings.'))
   view=view==='job'?'job':'all';history.replaceState(null,'','?view='+view);serverFeed=null;render();refresh()

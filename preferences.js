@@ -1,0 +1,124 @@
+// Language choices live on this device. Usage totals never contain job or profile data.
+(()=>{
+ const byId=id=>document.getElementById(id)
+ const get=k=>{try{return localStorage.getItem('saathi.'+k)}catch{return null}}
+ const set=(k,v)=>{try{localStorage.setItem('saathi.'+k,v);return true}catch{return false}}
+ const lang=get('language')||(navigator.language?.startsWith('hi')?'hi':'en')
+ const hi=lang==='hi'
+ const noStats=navigator.globalPrivacyControl||navigator.doNotTrack==='1'
+ const counted=new Set()
+ window.saathiCount=action=>{
+   if(location.hostname!=='govtjobsaathi.com'||noStats||get('stats')==='off'||!navigator.onLine||typeof fetch!=='function')return
+   const day=new Date(Date.now()+19800000).toISOString().slice(0,10)
+   const key='count.'+action
+   if(counted.has(key+day)||get(key)===day)return
+   if(!set(key,day))return
+   counted.add(key+day)
+   fetch('/api/count',{method:'POST',body:JSON.stringify({action}),headers:{'Content-Type':'application/json'},
+     credentials:'omit',referrerPolicy:'no-referrer',keepalive:true,cache:'no-store'}).catch(()=>{})
+ }
+ const toggle=byId('usage-counts')
+ if(toggle){
+   toggle.checked=!noStats&&get('stats')!=='off'
+   toggle.disabled=!!noStats
+   toggle.onchange=()=>set('stats',toggle.checked?'on':'off')
+ }
+ for(const input of document.querySelectorAll('[data-language]')){
+   input.value=lang
+   input.onchange=()=>{
+     if(!set('language',input.value)){input.value=lang;return}
+     const form=byId('first-picks')
+     if(form&&!byId('quick').hidden)try{
+       sessionStorage.setItem('saathi.draft',JSON.stringify([form.elements.study.value,byId('first-state').value,byId('first-age').value,byId('first-focus').value]))
+     }catch{}
+     location.reload()
+   }
+ }
+ const first=byId('quick')
+ if(first){
+   const choice=byId('first-language')
+   if(choice){choice.hidden=!!get('filter');if(hi)choice.querySelector('span').textContent='Language'}
+   try{
+     const draft=JSON.parse(sessionStorage.getItem('saathi.draft'))
+     sessionStorage.removeItem('saathi.draft')
+     if(draft&&!first.hidden){
+       byId('first-state').value=draft[1]
+       byId('first-age').value=draft[2]
+       byId('first-focus').value=draft[3]||''
+       const study=Array.from(first.querySelectorAll('[name=study]')).find(x=>x.value===draft[0])
+       if(study)study.click()
+       byId('first-state').dispatchEvent(new Event('change',{bubbles:true}))
+     }
+   }catch{}
+ }
+ const record=()=>{
+   if(document.visibilityState==='hidden')return
+   saathiCount('visit')
+   if(first&&!first.hidden)saathiCount('starter')
+   if(hi)saathiCount('hindi')
+ }
+ record()
+ document.addEventListener('visibilitychange',record)
+ window.addEventListener('appinstalled',()=>saathiCount('install'))
+ document.addEventListener('click',e=>{
+   if(e.target.closest('.alertrow .actions a[href^="https://"],.story aside a.button'))saathiCount('official')
+ })
+ if(!hi)return
+ const labels={
+ 'My alerts':'मेरे अलर्ट','Job guides':'भर्ती की जानकारी','Deadlines':'अंतिम तारीखें','Deadlines →':'अंतिम तारीखें →',
+ 'Govt jobs':'सरकारी नौकरियाँ','for you.':'आपके लिए','Get 10 free listings ranked for you. No sign-up needed.':'अपनी पसंद के हिसाब से 10 भर्तियाँ मुफ़्त देखें। अकाउंट बनाने की ज़रूरत नहीं है।',
+ 'Featured notices':'प्रमुख भर्तियाँ','View saved jobs →':'सेव की हुई नौकरियाँ →','Skip for now':'अभी छोड़ें','Show my jobs':'मेरी नौकरियाँ दिखाएँ','Open my jobs':'मेरी नौकरियाँ देखें',
+ 'Update your ranking or pick up where you left off. Your free selection stays on this browser.':'अपनी पसंद बदलें या पिछली सूची देखें। मुफ़्त सूची इस ब्राउज़र में बनी रहेगी।','Browse all India':'पूरे भारत में देखें',
+ 'Selected guides across India. Check each notice for full criteria.':'देश भर की चुनी हुई भर्तियाँ। सभी शर्तें आधिकारिक सूचना में जाँचें।',
+ 'See the latest notices in the jobs feed.':'नई भर्तियाँ नौकरियों की सूची में देखें।',
+ 'Exam or sector':'परीक्षा या क्षेत्र','Qualification':'योग्यता','Preferred state':'पसंदीदा राज्य','All India':'पूरा भारत','Age':'उम्र','optional':'वैकल्पिक','Any':'कोई भी','10th':'10वीं','12th':'12वीं','ITI':'आईटीआई','Diploma':'डिप्लोमा','Graduate':'स्नातक','PG':'स्नातकोत्तर','Postgraduate':'स्नातकोत्तर',
+ 'Settings':'सेटिंग्स','Language':'भाषा','Share anonymous usage counts':'बिना पहचान के उपयोग की गिनती साझा करें',
+ 'Govt Job Saathi · My alerts':'Govt Job Saathi · मेरे अलर्ट','Your jobs & deadlines':'नौकरियाँ और अंतिम तारीखें','Save a job to track its deadline. Check the official notice before applying.':'तारीख याद रखने के लिए नौकरी सेव करें। आवेदन से पहले आधिकारिक सूचना पढ़ें।',
+ 'Install app':'ऐप इंस्टॉल करें','Personalise alerts':'अलर्ट की पसंद बदलें','All states + national':'सभी राज्य और राष्ट्रीय भर्तियाँ','Target':'लक्ष्य','All subjects':'सभी विषय','Any age':'कोई भी उम्र',
+ 'Completed qualifications':'पूरी की गई पढ़ाई','Follow updates':'किनकी सूचना चाहिए?','New jobs':'नई नौकरियाँ','Admit cards':'प्रवेश पत्र','Exam dates':'परीक्षा की तारीखें','Results':'परिणाम','Extensions':'बढ़ी हुई तारीखें','Corrections':'सुधार',
+ 'Age and education are optional. Some notices have incomplete criteria. Always confirm eligibility and relaxations with the recruiting body.':'उम्र और पढ़ाई बताना वैकल्पिक है। कुछ सूचनाएँ अधूरी हो सकती हैं। पात्रता और छूट की पुष्टि भर्ती संस्था से करें।',
+ 'Apply preferences':'पसंद लागू करें','Reset':'रीसेट करें','Get deadline reminders':'अंतिम तारीख के रिमाइंडर पाएँ','Enable notifications':'सूचनाएँ चालू करें','Turn off notifications':'सूचनाएँ बंद करें',
+ 'Optional alerts send your filters, saved IDs and push subscription to the service. Messages may show on your lock screen. Turn off here to delete the subscription.':'अलर्ट चालू करने पर आपके फ़िल्टर, सेव की हुई नौकरियों के आईडी और पुश सब्सक्रिप्शन सेवा को भेजे जाते हैं। संदेश लॉक स्क्रीन पर दिख सकते हैं। सब्सक्रिप्शन हटाने के लिए यहाँ बंद करें।',
+ 'For you':'आपके लिए','Saved':'सेव की हुई','Jobs':'नौकरियाँ','Changes':'बदलाव','Your alerts':'आपके अलर्ट','Saved jobs':'सेव की हुई नौकरियाँ','Your jobs':'आपकी नौकरियाँ','Mark as read':'पढ़ा हुआ मानें','Loading the latest edition…':'नई सूची लोड हो रही है…','Finding your jobs…':'नौकरियाँ खोज रहे हैं…',
+ 'Special conditions':'विशेष शर्तें','Check experience':'अनुभव की शर्त जाँचें','Deadline unconfirmed':'अंतिम तारीख की पुष्टि बाकी है','Qualification details':'योग्यता की जानकारी',
+ 'Official source ↗':'आधिकारिक सूचना ↗','Read guide →':'जानकारी पढ़ें →','Save job':'नौकरी सेव करें','✓ Saved · Remove':'✓ सेव है · हटाएँ','Calendar reminders':'कैलेंडर रिमाइंडर','Alert settings':'अलर्ट सेटिंग्स',
+ 'Save a job from the Jobs tab to see it here.':'यहाँ देखने के लिए नौकरियाँ टैब से नौकरी सेव करें।','No matching notices in this edition. Try a broader preference or check official portals.':'कोई सूचना नहीं मिली। अपनी पसंद बदलें या आधिकारिक पोर्टल देखें।',
+ 'Terms':'शर्तें','Privacy':'गोपनीयता','Refunds':'रिफ़ंड','Full access is coming soon. You can read application guides and track deadlines for free.':'पूरी सूची जल्द उपलब्ध होगी। अभी भर्ती की जानकारी और अंतिम तारीखें मुफ़्त देखें।','Explore free guides →':'भर्ती की जानकारी मुफ़्त पढ़ें →',
+ 'Selected notices':'चुनी हुई भर्तियाँ','Application guides':'आवेदन की जानकारी','Upcoming deadlines':'आगामी अंतिम तारीखें','All states':'सभी राज्य','All qualifications':'सभी योग्यताएँ','Closing in 7 days':'7 दिन में अंतिम तारीख','Pay range listed':'वेतन की जानकारी','Vacancy count listed':'पदों की संख्या','Clear filters':'फ़िल्टर हटाएँ',
+ 'A selection from the notices we track. Check all qualifications in the official PDF.':'चुनी हुई भर्तियाँ। सभी योग्यताएँ आधिकारिक सूचना में जाँचें।',
+ 'Save for reminders':'रिमाइंडर के लिए सेव करें','Official notice':'आधिकारिक सूचना','My saved jobs →':'मेरी सेव की हुई नौकरियाँ →','Railways':'रेलवे','Banking':'बैंकिंग','Teaching':'शिक्षण','Health':'स्वास्थ्य','Technical':'तकनीकी','Police':'पुलिस','Defence':'रक्षा',
+ 'Andhra Pradesh':'आंध्र प्रदेश','Arunachal Pradesh':'अरुणाचल प्रदेश',Assam:'असम',Bihar:'बिहार',Chhattisgarh:'छत्तीसगढ़',Goa:'गोवा',Gujarat:'गुजरात',Haryana:'हरियाणा','Himachal Pradesh':'हिमाचल प्रदेश',Jharkhand:'झारखंड',Karnataka:'कर्नाटक',Kerala:'केरल','Madhya Pradesh':'मध्य प्रदेश',Maharashtra:'महाराष्ट्र',Manipur:'मणिपुर',Meghalaya:'मेघालय',Mizoram:'मिज़ोरम',Nagaland:'नागालैंड',Odisha:'ओडिशा',Punjab:'पंजाब',Rajasthan:'राजस्थान',Sikkim:'सिक्किम','Tamil Nadu':'तमिलनाडु',Telangana:'तेलंगाना',Tripura:'त्रिपुरा','Uttar Pradesh':'उत्तर प्रदेश',Uttarakhand:'उत्तराखंड','West Bengal':'पश्चिम बंगाल','Andaman and Nicobar Islands':'अंडमान और निकोबार द्वीपसमूह',Chandigarh:'चंडीगढ़','Dadra and Nagar Haveli and Daman and Diu':'दादरा और नगर हवेली और दमन और दीव',Delhi:'दिल्ली','Jammu and Kashmir':'जम्मू और कश्मीर',Ladakh:'लद्दाख',Lakshadweep:'लक्षद्वीप',Puducherry:'पुदुच्चेरी',India:'भारत',
+ 'Recruitment':'भर्ती','Call letter':'बुलावा पत्र','Schedule':'समय सारणी','Result':'परिणाम','Correction':'सुधार','Deadline extended':'अंतिम तारीख बढ़ी','New to you':'नया','degree':'स्नातक','postgrad':'स्नातकोत्तर','diploma':'डिप्लोमा',
+ 'Notifications turned off.':'सूचनाएँ बंद हैं।','Alerts enabled for new updates. Save jobs for deadline reminders.':'अलर्ट चालू हैं। अंतिम तारीख याद रखने के लिए नौकरियाँ सेव करें।','Notifications are off. You can change this in browser settings.':'सूचनाएँ बंद हैं। आप ब्राउज़र की सेटिंग्स में इसे बदल सकते हैं।'
+ }
+ const word=s=>Object.hasOwn(labels,s)?labels[s]:s
+ const ui=s=>s.split(' · ').map(part=>part.split(' / ').map(word).join(' / ')).join(' · ')
+   .replace(/roles & training options · ([\d,]+) notices/,'नौकरी और प्रशिक्षण के विकल्प · $1 सूचनाएँ')
+   .replace('listings have a deadline. Check dates and eligibility in each notice.','विकल्पों की अंतिम तारीख उपलब्ध है। सूचना में तारीख और पात्रता जाँचें।')
+   .replace(/\bvacanc(?:y|ies)\b/g,'पद').replace(/training slots?/g,'प्रशिक्षण स्थान')
+   .replace(/^Age /,'उम्र ').replace(/^Up to age (\d+)/,'अधिकतम उम्र $1 वर्ष').replace('check relaxations','छूट जाँचें').replace('your level','आपकी योग्यता').replace('Pay scale','वेतनमान')
+   .replace('Report by ','उपस्थित हों ').replace('Pre-register by ','पूर्व पंजीकरण की अंतिम तारीख ').replace('Apply by ','आवेदन की अंतिम तारीख ').replace('Register by ','पंजीकरण की अंतिम तारीख ').replace('Closing today','आज अंतिम दिन').replace('Closing tomorrow','कल अंतिम दिन').replace('Closed','बंद')
+   .replace(/(\d+) more roles across (\d+) notices/,'$2 सूचनाओं में $1 और विकल्प').replace('possible profile matches','संभावित मेल').replace('closing in 7 days','की अंतिम तारीख 7 दिन में').replace('in your state','आपके राज्य में')
+   .replace(/(\d+) of (\d+) listings/,'$2 में से $1 विकल्प').replace('Ranked by your preferences','आपकी पसंद के अनुसार').replace('Across India','पूरे भारत में').replace('Confirm eligibility with the recruiting body.','भर्ती संस्था से पात्रता की पुष्टि करें।')
+   .replace(' shown · ',' दिखाए गए · ').replace(' unread · Edition ',' अपठित · संस्करण ').replace(/^(\d+) guides?$/,'$1 गाइड')
+ window.saathiHindi={word,ui}
+ document.documentElement.lang='hi-IN'
+ // Keep English option values stable for API requests and saved preferences.
+ for(const o of document.querySelectorAll('option:not([value])'))o.value=o.textContent
+ function translate(node){
+   if(node.nodeType===3){
+     const raw=node.data.trim()
+     if(!raw||node.parentElement?.closest('script,style,svg,h3,.story p,.card p,.alertrow:not(.pass)>p:not(.date),.example strong,[data-language]'))return
+     const out=ui(raw)
+     if(out!==raw)node.data=node.data.replace(raw,()=>out)
+   }else for(const child of node.childNodes)translate(child)
+ }
+ translate(document.body)
+ if(byId('search'))byId('search').placeholder='नौकरी या विभाग खोजें'
+ const observer=new MutationObserver(entries=>{
+   for(const change of entries)for(const node of change.addedNodes)translate(node)
+ })
+ for(const id of ['summary','status','action','heading','push-note','push','count','sample-note','list'])
+   if(byId(id))observer.observe(byId(id),{childList:true,subtree:true})
+ byId('first-state')?.dispatchEvent(new Event('change',{bubbles:true}))
+})()

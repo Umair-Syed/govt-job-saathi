@@ -19,8 +19,11 @@
     const key=save.dataset.saveGuide
     const render=()=>{
       const items=saved(),active=!!items[key]
-      if(save.dataset.title)save.setAttribute('aria-label',(active?'Remove from saved: ':'Save ')+save.dataset.title)
-      else save.textContent=active?'✓ Saved · Remove':'Save for reminders'
+      if(save.dataset.title)save.setAttribute('aria-label',(window.saathiHindi?(active?'हटाएँ ':'सेव करें '):(active?'Remove from saved: ':'Save '))+save.dataset.title)
+      else {
+        const text=active?'✓ Saved · Remove':'Save for reminders'
+        save.textContent=window.saathiHindi?.word(text)||text
+      }
       save.setAttribute('aria-pressed',active)
       if(shortlist)shortlist.hidden=!Object.keys(items).length
     }
@@ -30,7 +33,7 @@
       const items=saved()
       if(items[key])delete items[key]
       else items[key]={title:save.dataset.title||document.querySelector('h1').textContent,deadline:save.dataset.date}
-      try{localStorage.setItem('saathi.saved',JSON.stringify(items));dispatchEvent(new Event('saathi-saved'))}catch{save.textContent='Enable browser storage to save'}
+      try{localStorage.setItem('saathi.saved',JSON.stringify(items));if(items[key])window.saathiCount?.('save');dispatchEvent(new Event('saathi-saved'))}catch{save.textContent='Enable browser storage to save'}
     }
     render()
   }
