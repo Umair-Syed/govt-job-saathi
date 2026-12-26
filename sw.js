@@ -1,6 +1,6 @@
 const root=self.registration.scope
 const asset=p=>new URL(p,root).href
-const version='saathi-'+root+'-v5'
+const version='saathi-'+root+'-v6'
 const home=asset('alerts/')
 const assets=['','alerts/','deadlines/','updates/','support/','about/','pricing/','privacy-policy/','terms-and-conditions/','cancellation-refund-policy/','shipping-delivery/','contact/','alerts.json','alerts.js','reminders.js','saathi.js','preferences.js','manifest.webmanifest','icon-192.png','icon-512.png']
 self.addEventListener('install',event=>event.waitUntil((async()=>{

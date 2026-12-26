@@ -114,6 +114,82 @@ function card(j){
   c.append(actions)
   return c
 }
+// Recovery secrets stay in memory only. Never put them in URLs or saved preferences.
+const recovery=$('recovery')
+const passMessage=value=>{$('pass-message').textContent=value}
+function hideCode(){
+  $('new-code').value=''
+  $('pass-secret').hidden=true
+  $('issue-code').hidden=false
+}
+function clearRecovery(){
+  hideCode()
+  $('pass-code').value=''
+  passMessage('')
+}
+function showRecovery(feed){
+  if(!recovery)return
+  if(!feed?.dodo||!privateApp?.restorePass){
+    recovery.hidden=true
+    clearRecovery()
+    return
+  }
+  const paid=!!feed.paid
+  if(!recovery.hidden&&$('pass-backup').hidden!==paid)return
+  clearRecovery()
+  recovery.hidden=false
+  recovery.open=paid
+  $('recovery-label').textContent=paid?'Protect your pass':'Restore a pass'
+  $('pass-backup').hidden=!paid
+  $('pass-restore').hidden=paid
+}
+if(recovery){
+  recovery.addEventListener('toggle',()=>{if(!recovery.open)clearRecovery()})
+  addEventListener('pagehide',clearRecovery)
+  $('hide-code').onclick=()=>{hideCode();passMessage('')}
+  $('issue-code').onclick=async e=>{
+    const button=e.currentTarget
+    button.disabled=true
+    passMessage('')
+    try{
+      const {code}=await privateApp.issueCode()
+      if(!recovery.open||recovery.hidden||$('pass-backup').hidden)return
+      button.hidden=true
+      $('new-code').value=code
+      $('pass-secret').hidden=false
+      $('new-code').focus()
+      $('new-code').select()
+    }catch{passMessage('Could not create a code. Refresh and check your pass.')}
+    finally{button.disabled=false}
+  }
+  $('copy-code').onclick=async()=>{
+    try{
+      await navigator.clipboard.writeText($('new-code').value)
+      passMessage('Copied. Save it somewhere private.')
+    }catch{
+      $('new-code').select()
+      passMessage('Select and copy the code manually.')
+    }
+  }
+  $('pass-restore').onsubmit=async e=>{
+    e.preventDefault()
+    const button=$('pass-restore').querySelector('button')
+    if(button.disabled)return
+    button.disabled=true
+    passMessage('Checking your code…')
+    try{
+      await privateApp.restorePass($('pass-code').value)
+      clearRecovery()
+      choose(f)
+      await refresh()
+      notice('Pass restored. Save a new recovery code for next time.')
+    }catch(error){
+      passMessage(error.status===400?'Invalid, expired or already used code.':
+        error.status===429?'Too many attempts. Try again in a minute.':
+        'Could not move the pass. Refresh to check access before retrying.')
+    }finally{button.disabled=false}
+  }
+}
 let gateObserver
 function render(){
   gateObserver?.disconnect()
@@ -163,8 +239,15 @@ function render(){
     if(serverFeed.dodo)gate.append(btn('Test checkout with Dodo · ₹99',()=>privateApp.buy(refresh,notice,true)))
     else if(serverFeed.checkout)gate.append(btn((serverFeed.test?'Test checkout':'Unlock all')+' · ₹29',()=>privateApp.buy(refresh,notice)))
     else {
-      gate.append(tag('p','Full access is coming soon. You can read application guides and track deadlines for free.'))
-      gate.append(link('Explore free guides →','index.html#guides'))
+      gate.append(tag('p','Full access is coming soon. ₹99 for 90 days, paid once. Free guides and reminders remain available.'))
+      gate.append(link('View pricing','pricing/index.html'),link('Explore free guides →','index.html#guides'))
+    }
+    if(serverFeed.dodo&&recovery&&!recovery.hidden){
+      gate.append(btn('Restore a pass',()=>{
+        recovery.open=true
+        $('pass-code').focus()
+        recovery.scrollIntoView({block:'center'})
+      }))
     }
     out.append(gate)
     if('IntersectionObserver' in window){
@@ -193,6 +276,7 @@ async function refresh(){
       const feed=await privateApp.feed(f)
       if(seq!==request)return
       serverFeed=feed
+      showRecovery(feed)
       clearTimeout(expiryTimer)
       if(feed.paid){
         expiryTimer=setTimeout(()=>{serverFeed=null;render();refresh()}, Math.min(2147483647,Math.max(1000,feed.until*1000-Date.now()+500)))

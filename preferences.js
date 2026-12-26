@@ -65,6 +65,16 @@
  })
  if(!hi)return
  const labels={
+ 'View pricing':'कीमत देखें','Restore a pass':'पास वापस पाएँ','Protect your pass':'पास सुरक्षित रखें',
+ 'Save a private code before changing phones or clearing browser data. Anyone with it can move your pass. Creating a new code cancels the previous one.':'फ़ोन बदलने या ब्राउज़र डेटा मिटाने से पहले निजी कोड सेव करें। इस कोड से कोई भी आपका पास ट्रांसफ़र कर सकता है। नया कोड बनाने पर पुराना कोड रद्द हो जाएगा।',
+ 'Create recovery code':'रिकवरी कोड बनाएँ','Save this code now. It is shown only once.':'कोड अभी सेव करें। यह सिर्फ़ एक बार दिखेगा।','Copy code':'कोड कॉपी करें','Hide code':'कोड छिपाएँ',
+ 'Move the remaining days to this browser. Your previous browser loses full access. Saved jobs and settings stay on each device.':'बचे हुए दिन इस ब्राउज़र में ट्रांसफ़र करें। पुराने ब्राउज़र में पूरी सूची बंद हो जाएगी। सेव की गई नौकरियाँ और सेटिंग्स उसी डिवाइस पर रहेंगी।',
+ 'Private recovery code':'निजी रिकवरी कोड','Move pass here':'पास यहाँ ट्रांसफ़र करें','Lost your code?':'कोड खो गया?','Contact support':'सहायता लें',
+ 'Checking your code…':'कोड जाँच रहे हैं…','Could not create a code. Refresh and check your pass.':'कोड नहीं बन सका। पेज रीफ़्रेश करके पास जाँचें।',
+ 'Copied. Save it somewhere private.':'कॉपी हो गया। सुरक्षित जगह पर सेव करें।','Select and copy the code manually.':'कोड चुनकर कॉपी करें।',
+ 'Pass restored. Save a new recovery code for next time.':'पास वापस मिल गया। अगली बार के लिए नया रिकवरी कोड सेव करें।',
+ 'Invalid, expired or already used code.':'कोड गलत है, पुराना है या इस्तेमाल हो चुका है।','Too many attempts. Try again in a minute.':'एक मिनट बाद फिर कोशिश करें।',
+ 'Could not move the pass. Refresh to check access before retrying.':'पास ट्रांसफ़र नहीं हुआ। फिर कोशिश करने से पहले पेज रीफ़्रेश करके जाँचें।',
  'Test checkout with Dodo · ₹99':'Dodo पर टेस्ट भुगतान · ₹99',
  'One payment · 90 days in this browser · GST included · No auto-renewal. Official applications remain separate.':'एक बार भुगतान · इस ब्राउज़र में 90 दिन · जीएसटी शामिल · अपने आप नवीनीकरण नहीं होगा। भर्ती के लिए अलग से आवेदन करें।',
  'Test mode · No real charge. Use only test payment details.':'टेस्ट मोड · असली पैसे नहीं कटेंगे। केवल टेस्ट भुगतान विवरण का उपयोग करें।',
@@ -100,7 +110,7 @@
  'Special conditions':'विशेष शर्तें','Check experience':'अनुभव की शर्त जाँचें','Deadline unconfirmed':'अंतिम तारीख की पुष्टि बाकी है','Qualification details':'योग्यता की जानकारी',
  'Official source ↗':'आधिकारिक सूचना ↗','Read guide →':'जानकारी पढ़ें →','Save job':'नौकरी सेव करें','✓ Saved · Remove':'✓ सेव है · हटाएँ','Calendar reminders':'कैलेंडर रिमाइंडर','Alert settings':'अलर्ट सेटिंग्स',
  'Save a job from the Jobs tab to see it here.':'यहाँ देखने के लिए नौकरियाँ टैब से नौकरी सेव करें।','No matching notices in this edition. Try a broader preference or check official portals.':'कोई सूचना नहीं मिली। अपनी पसंद बदलें या आधिकारिक पोर्टल देखें।',
- 'Terms':'शर्तें','Privacy':'गोपनीयता','Refunds':'रिफ़ंड','Full access is coming soon. You can read application guides and track deadlines for free.':'पूरी सूची जल्द उपलब्ध होगी। अभी भर्ती की जानकारी और अंतिम तारीखें मुफ़्त देखें।','Explore free guides →':'भर्ती की जानकारी मुफ़्त पढ़ें →',
+ 'Terms':'शर्तें','Privacy':'गोपनीयता','Refunds':'रिफ़ंड','Full access is coming soon. ₹99 for 90 days, paid once. Free guides and reminders remain available.':'पूरी सूची जल्द आएगी। 90 दिन के लिए एक बार ₹99 दें। गाइड और रिमाइंडर मुफ़्त रहेंगे।','Explore free guides →':'भर्ती की जानकारी मुफ़्त पढ़ें →',
  'Selected notices':'चुनी हुई भर्तियाँ','Application guides':'आवेदन की जानकारी','Upcoming deadlines':'आगामी अंतिम तारीखें','All states':'सभी राज्य','All qualifications':'सभी योग्यताएँ','Closing in 7 days':'7 दिन में अंतिम तारीख','Pay range listed':'वेतन की जानकारी','Vacancy count listed':'पदों की संख्या','Clear filters':'फ़िल्टर हटाएँ',
  'A selection from the notices we track. Check all qualifications in the official PDF.':'चुनी हुई भर्तियाँ। सभी योग्यताएँ आधिकारिक सूचना में जाँचें।',
  'Save for reminders':'रिमाइंडर के लिए सेव करें','Official notice':'आधिकारिक सूचना','My saved jobs →':'मेरी सेव की हुई नौकरियाँ →','Railways':'रेलवे','Banking':'बैंकिंग','Teaching':'शिक्षण','Health':'स्वास्थ्य','Technical':'तकनीकी','Police':'पुलिस','Defence':'रक्षा',
@@ -136,7 +146,7 @@
  const observer=new MutationObserver(entries=>{
    for(const change of entries)for(const node of change.addedNodes)translate(node)
  })
- for(const id of ['summary','status','action','heading','push-note','push','count','sample-note','list'])
+ for(const id of ['recovery','summary','status','action','heading','push-note','push','count','sample-note','list'])
    if(byId(id))observer.observe(byId(id),{childList:true,subtree:true})
  byId('first-state')?.dispatchEvent(new Event('change',{bubbles:true}))
 })()
