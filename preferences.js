@@ -65,6 +65,7 @@
  })
  if(!hi)return
  const labels={
+ 'See matching jobs →':'मेल खाती नौकरियाँ देखें →',
  'Job target':'नौकरी का क्षेत्र','Filter jobs':'नौकरियाँ फ़िल्टर करें','Show matching jobs':'मेल खाती नौकरियाँ दिखाएँ',
  'Find government jobs':'सरकारी नौकरियाँ खोजें','Only jobs matching your target appear. State, age and qualifications change the order. Check eligibility in the official notice.':'केवल चुने गए क्षेत्र की नौकरियाँ दिखेंगी। राज्य, उम्र और योग्यता से क्रम बदलता है। पात्रता आधिकारिक सूचना में जाँचें।',
  'No jobs for this target right now. Try another target or choose All subjects.':'इस क्षेत्र में अभी नौकरियाँ नहीं हैं। कोई दूसरा क्षेत्र या सभी विषय चुनें।',

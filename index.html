@@ -45,8 +45,9 @@
    }
    if(focus.value){
      const count=JSON.parse(panel.dataset.targets)[focus.value]||0
-     bucket.textContent=window.saathiHindi?('इस लक्ष्य के लिए पूरे भारत में '+count+' नौकरियाँ। राज्य, उम्र और योग्यता से क्रम बदलता है।'):(count+' jobs for this target across India. State, age and qualification affect the order.')
+     bucket.textContent=window.saathiHindi?('इस लक्ष्य के लिए पूरे भारत में '+count+' नौकरियाँ। राज्य, उम्र और योग्यता से क्रम बदलता है।'):(count+(count===1?' job':' jobs')+' for this target across India. State, age and qualification affect the order.')
    }
+   if(!returning&&!browse.hidden)browse.textContent=focus.value?(window.saathiHindi?'मेल खाती नौकरियाँ देखें →':'See matching jobs →'):(window.saathiHindi?'10 नौकरियाँ मुफ़्त देखें →':'See 10 free jobs →')
    const now=new Date(Date.now()+19800000).toISOString().slice(0,16)
    const open=examples.filter(a=>a.dataset.end+'T'+(a.dataset.cutoff||'23:59')>now)
    const score=a=>Number(!!area&&a.dataset.area.split('|').includes(area))*2+Number(!!lv&&a.dataset.edu.split(' ').includes(lv))

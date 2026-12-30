@@ -95,9 +95,9 @@ function card(j){
       c.append(more)
     }else if(j.qual)c.append(tag('p',j.qual))
   }
-  if(j.old)c.append(tag('p','No longer in this edition. Check the recruiting body for updates.'))
+  if(j.old)c.append(tag('p','Outside this feed. Check the official source for updates.'))
   const url=j.url||new URL('guides/'+j.slug+'/',root).href
-  if(!j.old)actions.append(link(j.url?'Official source ↗':'Read guide →',url))
+  if(!j.old||j.url)actions.append(link(j.url?'Official source ↗':'Read guide →',url))
   if(j.slug){
     if(saved[j.slug]&&j.deadline!==saved[j.slug].deadline&&!j.old)c.append(tag('p','The closing date has changed. Check the new notice and replace old calendar reminders.'))
     const toggle=btn(saved[j.slug]?'✓ Saved · Remove':'Save job',()=>save(j))
@@ -140,6 +140,8 @@ function showRecovery(feed){
   clearRecovery()
   recovery.hidden=false
   recovery.open=paid
+  if(paid)$('hub').prepend(recovery)
+  else $('list').after(recovery)
   $('recovery-label').textContent=paid?'Protect your pass':'Restore a pass'
   $('pass-backup').hidden=!paid
   $('pass-restore').hidden=paid
