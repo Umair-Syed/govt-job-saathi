@@ -16,7 +16,9 @@ function btn(text,fn){
 }
 const category={job:'Recruitment'}
 const defaults={home:'',focus:'',profileAge:0,studies:[],kinds:Object.keys(category)}
-let f=load('filter',defaults),saved=load('saved',{}),seen=new Set(load('seen',[]))
+const account=window.saathiAccount
+const readSaved=()=>account?account.saved():load('saved',{})
+let f=load('filter',defaults),saved=readSaved(),seen=new Set(load('seen',[]))
 f.kinds=['job']
 const views=[...document.querySelectorAll('[data-view]')]
 const query=new URLSearchParams(location.search)
@@ -34,6 +36,7 @@ function resetForm(){
 }
 function notice(message){$('action').textContent=message}
 function save(j){
+  if(account)return account.toggle(j.slug,f.focus).then(()=>privateApp?.update(f,readSaved()).catch(()=>notice('Could not sync notification settings.')))
   if(saved[j.slug])delete saved[j.slug]
   else saved[j.slug]={title:j.title,deadline:j.deadline,url:j.url,private:j.private}
   if(put('saved',saved)&&saved[j.slug])window.saathiCount?.('save')
@@ -42,7 +45,7 @@ function save(j){
   render()
 }
 addEventListener('saathi-saved',()=>{
-  saved=load('saved',saved)
+  saved=readSaved()
   render()
 })
 function reminders(j,url){
@@ -130,7 +133,7 @@ function clearRecovery(){
 }
 function showRecovery(feed){
   if(!recovery)return
-  if(!feed?.dodo||!privateApp?.restorePass){
+  if(account||!feed?.dodo||!privateApp?.restorePass){
     recovery.hidden=true
     clearRecovery()
     return
@@ -222,7 +225,8 @@ function render(){
   const out=$('list')
   out.replaceChildren()
   const paywall=serverFeed?.locked>0&&view==='job'
-  if(!rows.length&&!paywall&&!starter.needsChoice)out.append(tag('p',view==='saved'?'Save a job from the Jobs tab to see it here.':f.focus?'No jobs for this target right now. Try another target or choose All subjects.':'No matching notices in this edition. Try a broader preference or check official portals.','alertrow'))
+  if(!rows.length&&view==='saved'&&account&&!account.signed())out.append(btn(window.saathiHindi?'सेव की हुई नौकरियाँ देखने के लिए साइन इन करें':'Sign in to see saved jobs',()=>account.ensure('open')))
+  else if(!rows.length&&!paywall&&(!starter.needsChoice||view==='saved'))out.append(tag('p',view==='saved'?'Save a job from the Jobs tab to see it here.':f.focus?'No jobs for this target right now. Try another target or choose All subjects.':'No matching notices in this edition. Try a broader preference or check official portals.','alertrow'))
   for(const j of rows)out.append(card(j))
   if(paywall){
     const gate=tag('section','','alertrow pass')
@@ -230,7 +234,7 @@ function render(){
     const title=serverFeed.locked+' more roles across '+summary.notices+' notices'
     gate.append(tag('h3',window.saathiHindi?.ui(title)||title))
     gate.append(tag('p',[summary.possible?summary.possible+' possible profile matches':'',summary.soon?summary.soon+' closing in 7 days':'',summary.local?summary.local+' in your state':''].filter(Boolean).join(' · ')||'See the complete list and detailed job alerts.'))
-    if(serverFeed.dodo)gate.append(tag('p','One payment · 90 days in this browser · GST included · No auto-renewal. Official applications remain separate.'))
+    if(serverFeed.dodo)gate.append(tag('p',account?(window.saathiHindi?'एक बार भुगतान। Google खाते पर 90 दिन। जीएसटी शामिल। अपने आप नवीनीकरण नहीं होगा। आवेदन अलग से करें।':'Pay once for 90 days on your Google account. GST included. No auto-renewal. Apply separately through official sources.'):'One payment · 90 days in this browser · GST included · No auto-renewal. Official applications remain separate.'))
     else if(serverFeed.checkout)gate.append(tag('p','One payment · 30 days on this device · No auto-renewal. Official applications remain separate.'))
     const policies=tag('div','','policy-links')
     for(const [label,path] of [['Terms','terms-and-conditions'],['Privacy','privacy-policy'],['Refunds','cancellation-refund-policy']])policies.append(link(label,path+'/'))
@@ -239,7 +243,11 @@ function render(){
     if(serverFeed.dodo){
       if(serverFeed.test===true)gate.append(btn('Test checkout with Dodo · ₹99',()=>privateApp.buy(refresh,notice,true)))
       else if(serverFeed.test===false&&location.origin==='https://govtjobsaathi.com'){
-        gate.append(btn('Unlock all jobs and alerts · ₹99',()=>privateApp.buy(refresh,notice,true,true)))
+        gate.append(btn('Unlock all jobs and alerts · ₹99',async()=>{
+          if(account&&!await account.ensure('buy'))return
+          if(account?.active())return refresh()
+          return privateApp.buy(refresh,notice,true,true)
+        }))
       }else gate.append(link('Open Govt Job Saathi','https://govtjobsaathi.com/alerts/?view=job'))
     }
     else if(serverFeed.checkout)gate.append(btn((serverFeed.test?'Test checkout':'Unlock all')+' · ₹29',()=>privateApp.buy(refresh,notice)))
@@ -275,7 +283,7 @@ async function refresh(){
     const data=await r.json()
     if(seq!==request)return
     edition=data
-    saved=load('saved',{})
+    saved=readSaved()
     if(privateApp&&!starter.needsChoice&&((view==='job')||view==='saved'&&Object.values(saved).some(j=>j.private))){
       if(serverFeed)render()
       const feed=await privateApp.feed(f)
@@ -336,10 +344,12 @@ if(!location.hostname.endsWith('.github.io')&&location.protocol!=='file:'){
     if(config.saathi===1){
       privateApp=await import(new URL('api/client.js',root))
       await privateApp.start(config,()=>[f,saved],notice)
+      saved=readSaved()
       if(!starter.needsChoice)privateApp.update(f,saved).catch(()=>notice('Could not sync notification settings.'))
     }
   }catch{notice('Personal feed unavailable. Public guides are still available.')}
 }
+addEventListener('saathi-login',()=>{if(starter.needsChoice&&view==='job')choose(f);refresh()})
 if(starter.selection)choose(starter.selection)
 starter.addEventListener('selected',event=>{
   choose(event.detail)

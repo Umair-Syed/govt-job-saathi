@@ -13,7 +13,7 @@
     if(prompt){await prompt.prompt();prompt=null}
     else info.hidden=!info.hidden
   })
-  const saved=()=>{try{return JSON.parse(localStorage.getItem('saathi.saved')||'{}')}catch{return {}}}
+  const saved=()=>{if(window.saathiAccount)return window.saathiAccount.saved();try{return JSON.parse(localStorage.getItem('saathi.saved')||'{}')}catch{return {}}}
   const shortlist=document.getElementById('shortlist')
   for(const save of document.querySelectorAll('[data-save-guide]')){
     const key=save.dataset.saveGuide
@@ -30,6 +30,7 @@
     addEventListener('pageshow',render)
     addEventListener('saathi-saved',render)
     save.onclick=()=>{
+      if(window.saathiAccount)return window.saathiAccount.toggle(key)
       const items=saved()
       if(items[key])delete items[key]
       else items[key]={title:save.dataset.title||document.querySelector('h1').textContent,deadline:save.dataset.date}
