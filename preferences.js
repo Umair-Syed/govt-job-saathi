@@ -65,6 +65,11 @@
  })
  if(!hi)return
  const labels={
+ 'See 10 free jobs →':'10 नौकरियाँ मुफ़्त देखें →','Open my jobs →':'मेरी नौकरियाँ देखें →',
+ 'No sign-up needed. Choose your preferences below to rank your free jobs.':'साइन अप की ज़रूरत नहीं। अपनी पसंद की नौकरियाँ पहले देखने के लिए नीचे विकल्प चुनें।',
+ 'Unlock all jobs and alerts':'सभी नौकरियाँ और अलर्ट पाएँ','Open Govt Job Saathi':'Govt Job Saathi खोलें',
+ 'Checking your payment…':'भुगतान की जाँच हो रही है…',
+ 'Payment verified. Your 90-day pass is active. Save a recovery code before changing devices.':'भुगतान की पुष्टि हो गई। आपका 90 दिन का पास चालू है। डिवाइस बदलने से पहले रिकवरी कोड सेव करें।',
  'View pricing':'कीमत देखें','Restore a pass':'पास वापस पाएँ','Protect your pass':'पास सुरक्षित रखें',
  'Save a private code before changing phones or clearing browser data. Anyone with it can move your pass. Creating a new code cancels the previous one.':'फ़ोन बदलने या ब्राउज़र डेटा मिटाने से पहले निजी कोड सेव करें। इस कोड से कोई भी आपका पास ट्रांसफ़र कर सकता है। नया कोड बनाने पर पुराना कोड रद्द हो जाएगा।',
  'Create recovery code':'रिकवरी कोड बनाएँ','Save this code now. It is shown only once.':'कोड अभी सेव करें। यह सिर्फ़ एक बार दिखेगा।','Copy code':'कोड कॉपी करें','Hide code':'कोड छिपाएँ',
@@ -119,9 +124,10 @@
  'Notifications turned off.':'सूचनाएँ बंद हैं।','Alerts enabled for new updates. Save jobs for deadline reminders.':'अलर्ट चालू हैं। अंतिम तारीख याद रखने के लिए नौकरियाँ सेव करें।','Notifications are off. You can change this in browser settings.':'सूचनाएँ बंद हैं। आप ब्राउज़र की सेटिंग्स में इसे बदल सकते हैं।'
  }
  const word=s=>Object.hasOwn(labels,s)?labels[s]:s
- const ui=s=>s.split(' · ').map(part=>part.split(' / ').map(word).join(' / ')).join(' · ')
+ const ui=s=>word(s).split(' · ').map(part=>part.split(' / ').map(word).join(' / ')).join(' · ')
    .replace(/roles & training options · ([\d,]+) notices/,'नौकरी और प्रशिक्षण के विकल्प · $1 सूचनाएँ')
    .replace(/Test pass active until (.+?) \(IST\)/,'टेस्ट पास $1 (IST) तक चालू है')
+   .replace(/Pass active until (.+?) \(IST\)/,'पास $1 (IST) तक चालू है')
    .replace('listings have a deadline. Check dates and eligibility in each notice.','विकल्पों की अंतिम तारीख उपलब्ध है। सूचना में तारीख और पात्रता जाँचें।')
    .replace(/\bvacanc(?:y|ies)\b/g,'पद').replace(/training slots?/g,'प्रशिक्षण स्थान')
    .replace(/^Age /,'उम्र ').replace(/^Up to age (\d+)/,'अधिकतम उम्र $1 वर्ष').replace('check relaxations','छूट जाँचें').replace('your level','आपकी योग्यता').replace('Pay scale','वेतनमान')

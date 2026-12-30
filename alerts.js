@@ -217,7 +217,7 @@ function render(){
     rows.length+' shown · '+unread+' unread · Edition '+display(edition.date)
   if(serverFeed?.dodo&&serverFeed.paid){
     const date=new Date(serverFeed.until*1000).toLocaleDateString('en-IN',{dateStyle:'medium',timeZone:'Asia/Kolkata'})
-    $('status').textContent+=' · Test pass active until '+date+' (IST)'
+    $('status').textContent+=(serverFeed.test?' · Test pass active until ':' · Pass active until ')+date+' (IST)'
   }
   const out=$('list')
   out.replaceChildren()
@@ -236,7 +236,12 @@ function render(){
     for(const [label,path] of [['Terms','terms-and-conditions'],['Privacy','privacy-policy'],['Refunds','cancellation-refund-policy']])policies.append(link(label,path+'/'))
     gate.append(policies)
     if(serverFeed.test&&serverFeed.checkout)gate.append(tag('p','Test mode · No real charge. Use only test payment details.'))
-    if(serverFeed.dodo)gate.append(btn('Test checkout with Dodo · ₹99',()=>privateApp.buy(refresh,notice,true)))
+    if(serverFeed.dodo){
+      if(serverFeed.test===true)gate.append(btn('Test checkout with Dodo · ₹99',()=>privateApp.buy(refresh,notice,true)))
+      else if(serverFeed.test===false&&location.origin==='https://govtjobsaathi.com'){
+        gate.append(btn('Unlock all jobs and alerts · ₹99',()=>privateApp.buy(refresh,notice,true,true)))
+      }else gate.append(link('Open Govt Job Saathi','https://govtjobsaathi.com/alerts/?view=job'))
+    }
     else if(serverFeed.checkout)gate.append(btn((serverFeed.test?'Test checkout':'Unlock all')+' · ₹29',()=>privateApp.buy(refresh,notice)))
     else {
       gate.append(tag('p','Full access is coming soon. ₹99 for 90 days, paid once. Free guides and reminders remain available.'))
