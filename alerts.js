@@ -198,6 +198,7 @@ if(recovery){
 }
 let gateObserver
 function render(){
+  if(document.visibilityState!=='hidden')window.saathiCount?.(view==='saved'?'page_saved':'page_jobs')
   gateObserver?.disconnect()
   if(!edition)return
   const jobs=edition.guides.map(j=>({...j,kind:'job',id:j.slug+'-'+j.deadline})).filter(j=>days(j.deadline)>=0)

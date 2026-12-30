@@ -54,6 +54,12 @@
  const record=()=>{
    if(document.visibilityState==='hidden')return
    saathiCount('visit')
+   // Only fixed sections. Never send a URL, guide slug, or query string.
+   const section=location.pathname.replace(/index\.html$/,'').split('/')[1]
+   if(!section)saathiCount('page_home')
+   else if(section==='alerts')saathiCount(new URLSearchParams(location.search).get('view')==='saved'?'page_saved':'page_jobs')
+   else if(['guides','support','deadlines','updates','about','pricing','contact'].includes(section))saathiCount('page_'+section)
+   else if(['privacy-policy','terms-and-conditions','shipping-delivery','cancellation-refund-policy'].includes(section))saathiCount('page_policies')
    if(first&&!first.hidden)saathiCount('starter')
    if(hi)saathiCount('hindi')
  }
