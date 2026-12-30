@@ -70,7 +70,17 @@
    if(e.target.closest('.alertrow .actions a[href^="https://"],.story aside a.button'))saathiCount('official')
  })
  if(!hi)return
+ if(byId('keyword')){
+   byId('keyword').placeholder='पद, विभाग या राज्य'
+   byId('keyword').setAttribute('aria-label','नौकरियाँ खोजें')
+ }
  const labels={
+ 'Filters and sort':'फ़िल्टर और क्रम',
+ 'My preferences':'मेरी पसंद','Find your match':'अपनी पसंद की नौकरी खोजें','Personalise':'अपनी पसंद चुनें','Search':'खोजें',
+ 'Highest basic pay':'सबसे अधिक मूल वेतन','Most vacancies':'सबसे अधिक पद','Recommended':'सुझाए गए','Closing first':'नज़दीकी अंतिम तारीख','National only':'केवल राष्ट्रीय',
+ 'Explore deadlines, qualifications and official notices. No sign-up needed.':'अंतिम तारीख, योग्यता और आधिकारिक सूचना देखें। साइन अप ज़रूरी नहीं।',
+ 'Dates show application deadlines. Check the official notice for eligibility.':'ये आवेदन की अंतिम तारीखें हैं। पात्रता आधिकारिक सूचना में जाँचें।',
+ 'Browse government jobs':'सरकारी नौकरियाँ देखें','Sector':'क्षेत्र','Location':'स्थान','More guides':'और गाइड',
  'See matching jobs →':'मेल खाती नौकरियाँ देखें →',
  'Job target':'नौकरी का क्षेत्र','Filter jobs':'नौकरियाँ फ़िल्टर करें','Show matching jobs':'मेल खाती नौकरियाँ दिखाएँ',
  'Find government jobs':'सरकारी नौकरियाँ खोजें','Only jobs matching your target appear. State, age and qualifications change the order. Check eligibility in the official notice.':'केवल चुने गए क्षेत्र की नौकरियाँ दिखेंगी। राज्य, उम्र और योग्यता से क्रम बदलता है। पात्रता आधिकारिक सूचना में जाँचें।',

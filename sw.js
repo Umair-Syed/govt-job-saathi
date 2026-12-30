@@ -1,6 +1,6 @@
 const root=self.registration.scope
 const asset=p=>new URL(p,root).href
-const version='saathi-'+root+'-v11'
+const version='saathi-'+root+'-v12'
 const home=asset('alerts/')
 const assets=['','alerts/','deadlines/','updates/','support/','about/','pricing/','privacy-policy/','terms-and-conditions/','cancellation-refund-policy/','shipping-delivery/','contact/','alerts.json','alerts.js','reminders.js','saathi.js','account.js','preferences.js','manifest.webmanifest','icon-192.png','icon-512.png']
 self.addEventListener('install',event=>event.waitUntil((async()=>{
@@ -16,7 +16,7 @@ self.addEventListener('fetch',event=>{
   const req=event.request
   if(req.method!=='GET'||!req.url.startsWith(root)||req.headers.has('Authorization'))return
   const path=new URL(req.url).pathname.slice(new URL(root).pathname.length).replace(/index\.html$/,'')
-  if(!assets.includes(path)&&!/^guides\/[a-z0-9-]+\/$/.test(path))return
+  if(!assets.includes(path)&&!/^(?:jobs|guides)\/[a-z0-9-]+\/$/.test(path))return
   event.respondWith((async()=>{
     const cache=await caches.open(version)
     const key=asset(path)

@@ -1,3 +1,3 @@
 User-agent: *
 Allow: /
-Sitemap: https://umair-syed.github.io/govt-job-saathi/sitemap.xml
+Sitemap: https://govtjobsaathi.com/sitemap.xml

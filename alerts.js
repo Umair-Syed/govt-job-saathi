@@ -32,7 +32,8 @@ const link=(label,url)=>{
 function resetForm(){
   $('home').value=f.home;$('focus').value=f.focus;$('age').value=f.profileAge||''
   for(const e of $('profile').querySelectorAll('input'))e.checked=f[e.name].includes(e.value)
-  $('summary').textContent=[f.home||'All states',f.focus||'All subjects',...f.studies].join(' · ')
+  const names={10:'10th',12:'12th',degree:'Graduate',postgrad:'PG'}
+  $('summary').textContent=[f.home||'All states',f.focus||'All subjects',...f.studies.map(k=>names[k]||k)].join(' · ')
 }
 function notice(message){$('action').textContent=message}
 function save(j){
@@ -85,7 +86,7 @@ function card(j){
   const n=j.deadline?days(j.deadline):null
   const src=[j.source,j.region,j.topic].filter(Boolean).join(' · ')
   const title=tag('h3',j.title)
-  c.append(tag('div',[!seen.has(j.id)&&!j.old?'New to you':'',category[j.kind],src].filter(Boolean).join(' · '),'tag'),title)
+  c.append(tag('div',[!seen.has(j.id)&&!j.old?'New to you':'',src].filter(Boolean).join(' · '),'tag'),title)
   if(n!==null)c.append(tag('p',(n<0?'Closed · ':n===0?'Closing today · ':n===1?'Closing tomorrow · ':['WB Health','Odisha SSC'].includes(j.source)?'Register by ':j.source==='AIIMS Bilaspur'?'Report by ':j.source==='JIPMER'?'Pre-register by ':'Apply by ')+display(j.deadline)+(j.closes?' · '+j.closes.slice(11,16)+' IST':''),'date'))
   if(j.opens&&j.opens>today())c.append(tag('p',(window.saathiHindi?'पंजीकरण शुरू ':'Registration opens ')+display(j.opens)))
   if(j.issued)c.append(tag('p','Notice issued '+display(j.issued)))
@@ -197,6 +198,35 @@ if(recovery){
   }
 }
 let gateObserver
+// Search is transient. Never store the query as an alert preference.
+const finder=$('finder')
+let filters={}
+const narrowToggle=$('narrow-toggle')
+narrowToggle.onclick=()=>narrowToggle.setAttribute('aria-expanded',String(narrowToggle.getAttribute('aria-expanded')!=='true'))
+function searchJobs(){
+  filters={query:$('keyword').value.trim(),state:$('exact-state').value,edu:$('exact-edu').value,
+    within:$('week').checked?7:0,published:$('salary').checked,sort:$('order').value}
+  const selected=[filters.state,filters.edu,filters.within,filters.published,filters.sort].filter(Boolean).length
+  narrowToggle.querySelector('span').textContent=selected?'('+selected+')':''
+  serverFeed=null
+  $('list').replaceChildren()
+  $('status').textContent='Finding your jobs…'
+  refresh()
+}
+finder.onsubmit=e=>{e.preventDefault();searchJobs()}
+finder.onchange=e=>{if(e.target!==$('keyword'))searchJobs()}
+finder.onreset=e=>{
+  e.preventDefault()
+  for(const id of ['keyword','exact-state','exact-edu','order'])$(id).value=''
+  $('week').checked=$('salary').checked=false
+  searchJobs()
+}
+$('keyword').onsearch=()=>{if(!$('keyword').value&&filters.query)searchJobs()}
+function publicMatches(j){
+  return matches(j,f)&&(!filters.query||[j.title,j.region,j.source,j.topic].join(' ').toLowerCase().includes(filters.query.toLowerCase()))
+    &&(!filters.state||j.region===filters.state)&&(!filters.edu||j.education?.includes(filters.edu))
+    &&(!filters.within||days(j.deadline)<=filters.within)
+}
 function render(){
   if(document.visibilityState!=='hidden')window.saathiCount?.(view==='saved'?'page_saved':'page_jobs')
   gateObserver?.disconnect()
@@ -211,8 +241,14 @@ function render(){
   if(view==='saved'){
     rows=Object.keys(saved).map(slug=>available.get(slug)||{...saved[slug],slug,id:slug,kind:'job',old:true}).sort((a,b)=>(a.deadline||'z').localeCompare(b.deadline||'z'))
   }else{
-    rows=starter.needsChoice?[]:serverFeed?personal:jobs.filter(j=>matches(j,f))
+    rows=starter.needsChoice?[]:serverFeed?personal:jobs.filter(publicMatches)
   }
+  finder.hidden=view!=='job'
+  $('preferences').hidden=view!=='job'
+  $('feed-title').textContent=view==='saved'?(window.saathiHindi?'सेव की हुई नौकरियाँ':'Saved jobs'):(window.saathiHindi?'सरकारी नौकरियाँ खोजें':'Find government jobs')
+  for (const option of $('order').options)if(['pay','posts'].includes(option.value))option.disabled=!serverFeed
+  $('salary').disabled=!serverFeed
+  if(!serverFeed&&view==='job'&&filters.sort==='soon')rows.sort((a,b)=>a.deadline.localeCompare(b.deadline))
   const unread=rows.filter(j=>!seen.has(j.id)&&!j.old).length
   $('seen').hidden=!unread
   const showPersonal=serverFeed&&view==='job'
@@ -226,6 +262,9 @@ function render(){
   const out=$('list')
   out.replaceChildren()
   const paywall=serverFeed?.locked>0&&view==='job'
+  if(paywall&&!rows.length&&Object.values(filters).some(Boolean)){
+    out.append(tag('p',window.saathiHindi?'ये फ़िल्टर मुफ़्त सूची से मेल नहीं खाते। दूसरे विकल्प देखने के लिए फ़िल्टर हटाएँ।':'No free listings match these filters. Clear filters to see your free selection.','alertrow'))
+  }
   if(!rows.length&&view==='saved'&&account&&!account.signed())out.append(btn(window.saathiHindi?'सेव की हुई नौकरियाँ देखने के लिए साइन इन करें':'Sign in to see saved jobs',()=>account.ensure('open')))
   else if(!rows.length&&!paywall&&(!starter.needsChoice||view==='saved'))out.append(tag('p',view==='saved'?'Save a job from the Jobs tab to see it here.':f.focus?'No jobs for this target right now. Try another target or choose All subjects.':'No matching notices in this edition. Try a broader preference or check official portals.','alertrow'))
   for(const j of rows)out.append(card(j))
@@ -278,6 +317,7 @@ function render(){
 let expiryTimer
 async function refresh(){
   const seq=++request
+  $('list').setAttribute('aria-busy','true')
   try{
     const r=await fetch(new URL('alerts.json',root),{cache:'no-cache'})
     if(!r.ok)throw Error()
@@ -287,7 +327,7 @@ async function refresh(){
     saved=readSaved()
     if(privateApp&&!starter.needsChoice&&((view==='job')||view==='saved'&&Object.values(saved).some(j=>j.private))){
       if(serverFeed)render()
-      const feed=await privateApp.feed(f)
+      const feed=await privateApp.feed(view==='job'?{...f,...filters}:f)
       if(seq!==request)return
       serverFeed=feed
       showRecovery(feed)
@@ -299,16 +339,17 @@ async function refresh(){
     }
     render()
   }catch{
+    if(seq!==request)return
     if(!edition)$('status').textContent='Could not load the latest edition. Reconnect and refresh.'
     else {serverFeed=null;render();notice('Showing public notices only. Reconnect to refresh your personal feed.')}
-  }
+  }finally{if(seq===request)$('list').removeAttribute('aria-busy')}
 }
 function apply(settings){
   starter.needsChoice=false;starter.hidden=true
   if(settings.home||settings.focus||settings.profileAge||settings.studies.length)window.saathiCount?.('personalise')
   f=settings;put('filter',f);resetForm();$('preferences').open=false
   privateApp?.update(f,saved).catch(()=>notice('Could not sync notification settings.'))
-  view='job';history.replaceState(null,'','?view='+view);serverFeed=null;render();refresh()
+  view='job';history.replaceState(null,'','?view='+view);serverFeed=null;searchJobs()
 }
 $('profile').onsubmit=e=>{
   e.preventDefault()

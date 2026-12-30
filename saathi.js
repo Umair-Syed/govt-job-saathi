@@ -4,6 +4,11 @@
     navigator.serviceWorker.register(new URL('sw.js',root),{scope:root.pathname}).catch(()=>{})
   const install=document.querySelector('#install')
   const info=document.querySelector('#install-help')
+  document.getElementById('settings-link')?.addEventListener('click',()=>{
+    const settings=document.getElementById('settings')
+    settings.open=true
+    settings.querySelector('summary').focus()
+  })
   const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone
   if(standalone&&install)install.hidden=true
   let prompt
