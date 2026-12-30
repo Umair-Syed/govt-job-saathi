@@ -14,12 +14,13 @@ function btn(text,fn){
   e.onclick=fn
   return e
 }
-const category={job:'Recruitment',admit:'Call letter',exam:'Schedule',result:'Result',extension:'Deadline extended',change:'Correction'}
+const category={job:'Recruitment'}
 const defaults={home:'',focus:'',profileAge:0,studies:[],kinds:Object.keys(category)}
 let f=load('filter',defaults),saved=load('saved',{}),seen=new Set(load('seen',[]))
+f.kinds=['job']
 const views=[...document.querySelectorAll('[data-view]')]
 const query=new URLSearchParams(location.search)
-let view=views.find(b=>b.dataset.view===query.get('view'))?.dataset.view||'all'
+let view=views.find(b=>b.dataset.view===query.get('view'))?.dataset.view||'job'
 let edition,privateApp,serverFeed,rows=[],request=0
 const link=(label,url)=>{
   const e=tag('a',label),u=new URL(url,root)
@@ -200,20 +201,17 @@ function render(){
   const available=new Map(all.map(j=>[j.slug,j]))
   for(const b of views)b.setAttribute('aria-pressed',b.dataset.view===view)
   $('nb').textContent=Object.keys(saved).length
-  $('heading').textContent=view==='saved'?'Saved jobs':view==='all'?'Your alerts':views.find(b=>b.dataset.view===view).textContent
+  $('heading').textContent=view==='saved'?'Saved jobs':'Jobs'
   if(view==='saved'){
     rows=Object.keys(saved).map(slug=>available.get(slug)||{...saved[slug],slug,id:slug,kind:'job',old:true}).sort((a,b)=>(a.deadline||'z').localeCompare(b.deadline||'z'))
   }else{
-    rows=[...(serverFeed?personal:jobs),...edition.events].filter(j=>
-      (view==='all'?f.kinds.includes(j.kind):view==='change'?['change','extension'].includes(j.kind):j.kind===view)
-      &&(j.private||matches(j,f)))
-    if(view==='all')rows.sort((a,b)=>Number(seen.has(a.id))-Number(seen.has(b.id))||Number(days(b.deadline)<=7)-Number(days(a.deadline)<=7))
+    rows=starter.needsChoice?[]:serverFeed?personal:jobs.filter(j=>matches(j,f))
   }
   const unread=rows.filter(j=>!seen.has(j.id)&&!j.old).length
   $('seen').hidden=!unread
   const showPersonal=serverFeed&&view==='job'
   $('status').textContent=showPersonal?
-    rows.length+' of '+serverFeed.total+' listings · '+(f.studies.length||f.home||f.profileAge||f.focus?'Ranked by your preferences':'Across India')+' · Confirm eligibility with the recruiting body.':
+    (f.focus?f.focus+' · ':'')+rows.length+' of '+serverFeed.total+' listings · '+(f.studies.length||f.home||f.profileAge||f.focus?'Ranked by your preferences':'Across India')+' · Confirm eligibility with the recruiting body.':
     rows.length+' shown · '+unread+' unread · Edition '+display(edition.date)
   if(serverFeed?.dodo&&serverFeed.paid){
     const date=new Date(serverFeed.until*1000).toLocaleDateString('en-IN',{dateStyle:'medium',timeZone:'Asia/Kolkata'})
@@ -221,8 +219,8 @@ function render(){
   }
   const out=$('list')
   out.replaceChildren()
-  const paywall=serverFeed?.locked>0&&(view==='job'||(view==='all'&&f.kinds.includes('job')))
-  if(!rows.length&&!paywall)out.append(tag('p',view==='saved'?'Save a job from the Jobs tab to see it here.':'No matching notices in this edition. Try a broader preference or check official portals.','alertrow'))
+  const paywall=serverFeed?.locked>0&&view==='job'
+  if(!rows.length&&!paywall&&!starter.needsChoice)out.append(tag('p',view==='saved'?'Save a job from the Jobs tab to see it here.':f.focus?'No jobs for this target right now. Try another target or choose All subjects.':'No matching notices in this edition. Try a broader preference or check official portals.','alertrow'))
   for(const j of rows)out.append(card(j))
   if(paywall){
     const gate=tag('section','','alertrow pass')
@@ -247,7 +245,7 @@ function render(){
       gate.append(tag('p','Full access is coming soon. ₹99 for 90 days, paid once. Free guides and reminders remain available.'))
       gate.append(link('View pricing','pricing/index.html'),link('Explore free guides →','index.html#guides'))
     }
-    if(serverFeed.dodo&&recovery&&!recovery.hidden){
+    if(serverFeed.test&&serverFeed.dodo&&recovery&&!recovery.hidden){
       gate.append(btn('Restore a pass',()=>{
         recovery.open=true
         $('pass-code').focus()
@@ -276,7 +274,7 @@ async function refresh(){
     if(seq!==request)return
     edition=data
     saved=load('saved',{})
-    if(privateApp&&!starter.needsChoice&&(['job','all'].includes(view)||view==='saved'&&Object.values(saved).some(j=>j.private))){
+    if(privateApp&&!starter.needsChoice&&((view==='job')||view==='saved'&&Object.values(saved).some(j=>j.private))){
       if(serverFeed)render()
       const feed=await privateApp.feed(f)
       if(seq!==request)return
@@ -286,7 +284,7 @@ async function refresh(){
       if(feed.paid){
         expiryTimer=setTimeout(()=>{serverFeed=null;render();refresh()}, Math.min(2147483647,Math.max(1000,feed.until*1000-Date.now()+500)))
       }
-      if(feed.items.length&&['job','all'].includes(view))window.saathiCount?.('feed')
+      if(feed.items.length&&(view==='job'))window.saathiCount?.('feed')
     }
     render()
   }catch{
@@ -299,12 +297,12 @@ function apply(settings){
   if(settings.home||settings.focus||settings.profileAge||settings.studies.length)window.saathiCount?.('personalise')
   f=settings;put('filter',f);resetForm();$('preferences').open=false
   privateApp?.update(f,saved).catch(()=>notice('Could not sync notification settings.'))
-  view=view==='job'?'job':'all';history.replaceState(null,'','?view='+view);serverFeed=null;render();refresh()
+  view='job';history.replaceState(null,'','?view='+view);serverFeed=null;render();refresh()
 }
 $('profile').onsubmit=e=>{
   e.preventDefault()
   const form=new FormData(e.target)
-  apply({home:$('home').value,focus:$('focus').value,profileAge:Number($('age').value),studies:form.getAll('studies'),kinds:form.getAll('kinds')})
+  apply({home:$('home').value,focus:$('focus').value,profileAge:Number($('age').value),studies:form.getAll('studies'),kinds:['job']})
 }
 $('reset').onclick=()=>apply(defaults)
 $('seen').onclick=()=>{
@@ -312,10 +310,11 @@ $('seen').onclick=()=>{
   put('seen',[...seen].slice(-2000));render()
 }
 for(const b of views)b.onclick=()=>{
+  if(view!==b.dataset.view)serverFeed=null
   view=b.dataset.view
-  if(starter.needsChoice)starter.hidden=!['job','all'].includes(view)
+  if(starter.needsChoice)starter.hidden=!(view==='job')
   history.replaceState(null,'','?view='+view);notice('');render()
-  if(!serverFeed&&['job','all','saved'].includes(view))refresh()
+  if(['job','saved'].includes(view))refresh()
 }
 const starter=$('quick')||document.createElement('div')
 function choose(settings){

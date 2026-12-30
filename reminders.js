@@ -29,8 +29,7 @@ export function calendar(item,link,now=Date.now()){
 export function matches(j,f){
   if(f.home&&j.region!=='India'&&!(j.regions||[j.region]).includes(f.home))return false
   if(f.home&&j.regions&&!j.regions.includes(f.home))return false
-  const pats={Banking:/SBI|IBPS|NABARD|bank/i,Railways:/railway|rrb/i,Technical:/trade|chemistry|engineer|technical|ITI|railway|iit/i,Health:/medical|doctor|nurs/i,Teaching:/professor|lecturer|teacher/i,PSC:/psc|commission/i}
-  if(f.focus&&!(pats[f.focus]||new RegExp(f.focus,'i')).test([j.source,j.topic,j.title].join(' ')))return false
+  if(f.focus&&!j.targets?.includes(f.focus))return false
   if(f.profileAge&&(f.profileAge<j.minAge||f.profileAge>j.maxAge))return false
   return !f.studies.length||!j.education?.length||j.education.some(k=>f.studies.includes(k))
 }

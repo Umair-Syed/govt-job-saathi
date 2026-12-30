@@ -65,6 +65,9 @@
  })
  if(!hi)return
  const labels={
+ 'Job target':'नौकरी का क्षेत्र','Filter jobs':'नौकरियाँ फ़िल्टर करें','Show matching jobs':'मेल खाती नौकरियाँ दिखाएँ',
+ 'Find government jobs':'सरकारी नौकरियाँ खोजें','Only jobs matching your target appear. State, age and qualifications change the order. Check eligibility in the official notice.':'केवल चुने गए क्षेत्र की नौकरियाँ दिखेंगी। राज्य, उम्र और योग्यता से क्रम बदलता है। पात्रता आधिकारिक सूचना में जाँचें।',
+ 'No jobs for this target right now. Try another target or choose All subjects.':'इस क्षेत्र में अभी नौकरियाँ नहीं हैं। कोई दूसरा क्षेत्र या सभी विषय चुनें।',
  'See 10 free jobs →':'10 नौकरियाँ मुफ़्त देखें →','Open my jobs →':'मेरी नौकरियाँ देखें →',
  'No sign-up needed. Choose your preferences below to rank your free jobs.':'साइन अप की ज़रूरत नहीं। अपनी पसंद की नौकरियाँ पहले देखने के लिए नीचे विकल्प चुनें।',
  'Unlock all jobs and alerts':'सभी नौकरियाँ और अलर्ट पाएँ','Open Govt Job Saathi':'Govt Job Saathi खोलें',
@@ -125,7 +128,7 @@
  }
  const word=s=>Object.hasOwn(labels,s)?labels[s]:s
  const ui=s=>word(s).split(' · ').map(part=>part.split(' / ').map(word).join(' / ')).join(' · ')
-   .replace(/roles & training options · ([\d,]+) notices/,'नौकरी और प्रशिक्षण के विकल्प · $1 सूचनाएँ')
+   .replace(/job listings · ([\d,]+) notices/,'नौकरियाँ · $1 सूचनाएँ')
    .replace(/Test pass active until (.+?) \(IST\)/,'टेस्ट पास $1 (IST) तक चालू है')
    .replace(/Pass active until (.+?) \(IST\)/,'पास $1 (IST) तक चालू है')
    .replace('listings have a deadline. Check dates and eligibility in each notice.','विकल्पों की अंतिम तारीख उपलब्ध है। सूचना में तारीख और पात्रता जाँचें।')
