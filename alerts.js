@@ -64,6 +64,10 @@ function facts(j){
   const rupees=n=>'₹'+Number(n).toLocaleString('en-IN')
   if(f.home&&j.region===f.home)badge('Preferred state','match')
   if(j.vacancies)badge(j.vacancies.toLocaleString('en-IN')+' '+(/apprentice/i.test(j.title)?(j.vacancies===1?'training slot':'training slots'):(j.vacancies===1?'vacancy':'vacancies')))
+  if(j.noticeOnly){
+    badge(window.saathiHindi?'पीडीएफ में पात्रता जाँचें':'Check eligibility in the PDF','check')
+    if(!j.vacancies)badge(window.saathiHindi?'पदों की संख्या की पुष्टि नहीं':'Vacancy count unconfirmed','check')
+  }
   if(j.low)badge('Pay scale '+rupees(j.low)+(j.high?' – '+rupees(j.high):''))
   else if(j.scale)badge(j.scale)
   const levels=j.levels||(j.edu?[j.edu]:[])
@@ -87,17 +91,46 @@ function card(j){
   const src=[j.source,j.region,j.topic].filter(Boolean).join(' · ')
   const title=tag('h3',j.title)
   c.append(tag('div',[!seen.has(j.id)&&!j.old?'New to you':'',src].filter(Boolean).join(' · '),'tag'),title)
-  if(n!==null)c.append(tag('p',(n<0?'Closed · ':n===0?'Closing today · ':n===1?'Closing tomorrow · ':['WB Health','Odisha SSC'].includes(j.source)?'Register by ':j.source==='AIIMS Bilaspur'?'Report by ':j.source==='JIPMER'?'Pre-register by ':'Apply by ')+display(j.deadline)+(j.closes?' · '+j.closes.slice(11,16)+' IST':''),'date'))
+  if(n!==null)c.append(tag('p',(n<0?'Closed · ':n===0?'Closing today · ':n===1?'Closing tomorrow · ':(j.registrationDeadline||['WB Health','Odisha SSC'].includes(j.source))?'Register by ':j.source==='AIIMS Bilaspur'?'Report by ':j.source==='JIPMER'?'Pre-register by ':'Apply by ')+display(j.deadline)+(j.closes?' · '+j.closes.slice(11,16)+' IST':''),'date'))
   if(j.opens&&j.opens>today())c.append(tag('p',(window.saathiHindi?'पंजीकरण शुरू ':'Registration opens ')+display(j.opens)))
   if(j.issued)c.append(tag('p','Notice issued '+display(j.issued)))
   if(j.private&&!j.old){
     const badges=facts(j)
     if(badges.childElementCount)c.append(badges)
-    if(j.qual?.length>230){
+    if(j.noticeOnly&&window.saathiHindi){
+      const notes=['योग्यता, अनुभव और वेतन आधिकारिक सूचना में जाँचें।']
+      if(j.checkFields?.includes('time'))notes.push('आवेदन का अंतिम समय जाँचें।')
+      if(j.checkFields?.includes('restrictions'))notes.push('निवास, भाषा और सेवा की शर्तें जाँचें।')
+      if(j.registrationDeadline)notes.unshift('यह पंजीकरण की अंतिम तारीख है। आवेदन जमा करने की तारीख अलग हो सकती है।')
+      c.append(tag('p',notes.join(' ')))
+    }else if(j.qual?.length>230){
       const more=tag('details')
       more.append(tag('summary','Qualification details'),tag('p',j.qual))
       c.append(more)
     }else if(j.qual)c.append(tag('p',j.qual))
+    if(j.eligibilityExcerpts?.length){
+      const detail=tag('details'), hi=window.saathiHindi
+      const names=hi?{education:'शिक्षा',age:'आयु',experience:'अनुभव',domicile:'निवास',language:'भाषा'}:{education:'Education',age:'Age',experience:'Experience',domicile:'Residence',language:'Language'}
+      detail.append(tag('summary',hi?'सूचना में पात्रता की शर्तें':'Eligibility excerpts from the PDF'),
+        tag('p',hi?'ये अंश अधूरे हो सकते हैं। सभी शर्तें और छूट मूल सूचना में जाँचें।':'These excerpts may be incomplete. Check all conditions, alternatives and relaxations in the original notice.'))
+      for(const role of j.eligibilityExcerpts){
+        detail.append(tag('strong',role.title))
+        const showPart=part=>{
+          const p=tag('p')
+          p.append(tag('b',names[part.field]+' · '+(hi?'पृष्ठ ':'p. ')+part.page+' '),tag('span',part.quote))
+          detail.append(p)
+        }
+        for(const part of role.parts)showPart(part)
+        for(const [i, route] of (role.routes||[]).entries()){
+          detail.append(tag('h4',(hi?'योग्यता का विकल्प ':'Qualification route ')+(i+1)))
+          for(const part of route)showPart(part)
+          if(!route.some(part=>part.field==='experience')){
+            detail.append(tag('p',hi?'अनुभव की शर्तें मूल सूचना में जाँचें।':'Check the original notice for experience requirements.'))
+          }
+        }
+      }
+      c.append(detail)
+    }
   }
   if(j.old)c.append(tag('p','Outside this feed. Check the official source for updates.'))
   const url=j.url||new URL('guides/'+j.slug+'/',root).href
